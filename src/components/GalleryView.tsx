@@ -1,9 +1,18 @@
-import React, { useMemo, useState } from 'react';
-import { ArrowRight, Box, Gem, Image as ImageIcon, RotateCcw, X } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  ArrowRight,
+  Box,
+  Gem,
+  Image as ImageIcon,
+  Maximize2,
+  RotateCcw,
+  X,
+  ZoomIn,
+} from 'lucide-react';
 import {
   GEMSTONE_TYPES,
+  mergeProductCategories,
   PRECIOUS_METALS,
-  PRODUCT_CATEGORIES,
 } from '../data/jewelry';
 import type {
   GemstoneType,
@@ -13,9 +22,11 @@ import type {
 } from '../data/jewelry';
 import { resolveMediaUrl } from '../data/mediaAssets';
 import type { HeroContent } from '../data/workshop';
+import { ImageLightbox } from './ImageLightbox';
 
 interface GalleryViewProps {
   products: JewelryPiece[];
+  productCategories?: string[];
   heroContent: HeroContent;
   onContactAboutPiece: () => void;
   onNavigateAbout: () => void;
@@ -32,27 +43,57 @@ const formatPrice = (price: number) =>
 
 export const GalleryView: React.FC<GalleryViewProps> = ({
   products,
+  productCategories,
   heroContent,
   onContactAboutPiece,
   onNavigateAbout,
 }) => {
+  const availableCategories = useMemo(
+    () => ['Wszystkie', ...mergeProductCategories(productCategories, products)],
+    [productCategories, products]
+  );
+
   const [selectedCategory, setSelectedCategory] = useState<'Wszystkie' | ProductCategory>('Wszystkie');
+
+  useEffect(() => {
+    if (!availableCategories.includes(selectedCategory)) {
+      setSelectedCategory('Wszystkie');
+    }
+  }, [availableCategories, selectedCategory]);
   const [selectedMetal, setSelectedMetal] = useState<'Wszystkie kruszce' | PreciousMetal>('Wszystkie kruszce');
   const [selectedGemstone, setSelectedGemstone] = useState<'Wszystkie kamienie' | GemstoneType>('Wszystkie kamienie');
   const [sortOrder, setSortOrder] = useState<SortOrder>('newest');
   const [activePiece, setActivePiece] = useState<JewelryPiece | null>(null);
   const [modalMediaMode, setModalMediaMode] = useState<'photo' | '3d'>('photo');
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const [modalZoomActive, setModalZoomActive] = useState(false);
+  const [modalZoomOrigin, setModalZoomOrigin] = useState({ x: 50, y: 50 });
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
 
-  const openPieceModal = (piece: JewelryPiece) => {
-    setModalMediaMode('photo');
+  const openPieceModal = (piece: JewelryPiece, mode: 'photo' | '3d' = 'photo') => {
+    setModalMediaMode(mode === '3d' && piece.model3dUrl ? '3d' : 'photo');
+    setModalZoomActive(false);
     setActivePiece(piece);
   };
 
   const closePieceModal = () => {
     setActivePiece(null);
     setModalMediaMode('photo');
+    setModalZoomActive(false);
   };
+
+  useEffect(() => {
+    if (!activePiece || lightboxIndex !== null) return;
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setActivePiece(null);
+        setModalMediaMode('photo');
+        setModalZoomActive(false);
+      }
+    };
+    window.addEventListener('keydown', handleEscape);
+    return () => window.removeEventListener('keydown', handleEscape);
+  }, [activePiece, lightboxIndex]);
 
   const filteredItems = useMemo(() => {
     const filtered = products.filter((item) => {
@@ -87,6 +128,24 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
     const el = document.getElementById('kolekcja-katalog');
     if (el) {
       el.scrollIntoView({ behavior: 'smooth' });
+    }
+  };
+
+  const openLightboxForPiece = (piece: JewelryPiece) => {
+    const idx = filteredItems.findIndex((item) => item.id === piece.id);
+    if (idx !== -1) {
+      setLightboxIndex(idx);
+    }
+  };
+
+  const handleModalImagePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType !== 'mouse') return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    const x = Math.max(0, Math.min(100, ((event.clientX - rect.left) / rect.width) * 100));
+    const y = Math.max(0, Math.min(100, ((event.clientY - rect.top) / rect.height) * 100));
+    setModalZoomOrigin({ x, y });
+    if (!modalZoomActive) {
+      setModalZoomActive(true);
     }
   };
 
@@ -168,7 +227,7 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
         {/* Category Tabs + Metal & Gemstone Filters */}
         <div className="mt-6 space-y-4">
           <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Kategorie produktów">
-            {PRODUCT_CATEGORIES.map((category) => {
+            {availableCategories.map((category) => {
               const active = selectedCategory === category;
               return (
                 <button
@@ -277,11 +336,23 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
           </div>
         ) : (
           <div className="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
-            {filteredItems.map((piece) => (
+            {filteredItems.map((piece, idx) => (
               <article
                 key={piece.id}
-                className="group flex flex-col border border-[#E6E2D8] bg-white transition-transform duration-200 hover:-translate-y-0.5"
+                className="group relative flex flex-col border border-[#E6E2D8] bg-white transition-transform duration-200 hover:-translate-y-0.5"
               >
+                {!failedImages[piece.id] && (
+                  <button
+                    type="button"
+                    onClick={() => setLightboxIndex(idx)}
+                    aria-label={`Powiększ zdjęcie: ${piece.name}`}
+                    title="Powiększ zdjęcie"
+                    className="absolute right-3 top-3 z-10 flex h-10 w-10 items-center justify-center border border-[#18181B]/15 bg-[#FAF9F6]/92 text-[#18181B] backdrop-blur-xs transition-all duration-200 hover:border-[#18181B] hover:bg-[#18181B] hover:text-white sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#735830]"
+                  >
+                    <ZoomIn className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                )}
+
                 <button
                   type="button"
                   onClick={() => openPieceModal(piece)}
@@ -418,13 +489,47 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
                     />
                   </div>
                 ) : (
-                  <div className="aspect-[4/3] md:h-full w-full flex-1">
+                  <div
+                    onPointerMove={handleModalImagePointerMove}
+                    onPointerLeave={() => setModalZoomActive(false)}
+                    onClick={() => openLightboxForPiece(activePiece)}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        openLightboxForPiece(activePiece);
+                      }
+                    }}
+                    aria-label={`Otwórz powiększenie zdjęcia: ${activePiece.name}`}
+                    className="group/zoom relative aspect-[4/3] md:h-full w-full flex-1 overflow-hidden bg-[#F3F1EC] cursor-zoom-in focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#735830]"
+                  >
                     <img
                       src={resolveMediaUrl(activePiece.image)}
                       alt={activePiece.name}
                       referrerPolicy="no-referrer"
-                      className="h-full w-full object-cover"
+                      style={{
+                        transformOrigin: `${modalZoomOrigin.x}% ${modalZoomOrigin.y}%`,
+                        transform: modalZoomActive ? 'scale(2.15)' : 'scale(1)',
+                      }}
+                      className="h-full w-full object-cover transition-transform duration-200 ease-out will-change-transform"
                     />
+                    <div
+                      className={`pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 bg-gradient-to-t from-black/70 via-black/25 to-transparent px-4 pb-3 pt-10 transition-opacity duration-200 ${
+                        modalZoomActive ? 'opacity-0' : 'opacity-100'
+                      }`}
+                    >
+                      <span className="hidden md:inline text-[11px] font-medium text-white/90">
+                        Najedź, aby obejrzeć detale · Kliknij na pełny ekran
+                      </span>
+                      <span className="md:hidden text-[11px] font-medium text-white/90">
+                        Dotknij, aby powiększyć
+                      </span>
+                      <span className="inline-flex items-center gap-1.5 border border-white/25 bg-black/45 px-2.5 py-1 text-[11px] font-medium text-white whitespace-nowrap shrink-0">
+                        <Maximize2 className="h-3 w-3" aria-hidden="true" />
+                        Powiększ
+                      </span>
+                    </div>
                   </div>
                 )}
               </div>
@@ -502,6 +607,19 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
             </div>
           </div>
         </div>
+      )}
+      {/* Fullscreen Image Lightbox */}
+      {lightboxIndex !== null && filteredItems[lightboxIndex] && (
+        <ImageLightbox
+          items={filteredItems}
+          currentIndex={lightboxIndex}
+          onChangeIndex={setLightboxIndex}
+          onClose={() => setLightboxIndex(null)}
+          onOpenDetails={(piece, mode = 'photo') => {
+            setLightboxIndex(null);
+            openPieceModal(piece, mode);
+          }}
+        />
       )}
     </div>
   );

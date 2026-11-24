@@ -1,4 +1,4 @@
-export type ProductCategory = 'Pierścionki' | 'Naszyjniki' | 'Zaręczynowe';
+export type ProductCategory = string;
 
 export type PreciousMetal =
   | 'Złoto żółte 585'
@@ -33,12 +33,48 @@ export interface JewelryPiece {
   isNew?: boolean;
 }
 
-export const PRODUCT_CATEGORIES: ('Wszystkie' | ProductCategory)[] = [
-  'Wszystkie',
+export const DEFAULT_PRODUCT_CATEGORIES: ProductCategory[] = [
   'Pierścionki',
   'Naszyjniki',
   'Zaręczynowe',
 ];
+
+export const PRODUCT_CATEGORIES: ('Wszystkie' | ProductCategory)[] = [
+  'Wszystkie',
+  ...DEFAULT_PRODUCT_CATEGORIES,
+];
+
+export function mergeProductCategories(
+  configured?: string[],
+  products?: Array<{ category: string }>
+): string[] {
+  const source =
+    Array.isArray(configured) && configured.length > 0
+      ? configured
+      : DEFAULT_PRODUCT_CATEGORIES;
+  const seen = new Set<string>();
+  const result: string[] = [];
+
+  const pushUnique = (raw: string) => {
+    const clean = String(raw || '').trim();
+    if (!clean) return;
+    const key = clean.toLocaleLowerCase('pl-PL');
+    if (key === 'wszystkie' || seen.has(key)) return;
+    seen.add(key);
+    result.push(clean);
+  };
+
+  for (const cat of source) {
+    pushUnique(cat);
+  }
+  if (Array.isArray(products)) {
+    for (const item of products) {
+      pushUnique(item.category);
+    }
+  }
+
+  return result.length > 0 ? result : [...DEFAULT_PRODUCT_CATEGORIES];
+}
 
 export const PRECIOUS_METALS: ('Wszystkie kruszce' | PreciousMetal)[] = [
   'Wszystkie kruszce',

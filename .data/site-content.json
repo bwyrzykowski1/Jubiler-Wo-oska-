@@ -10,6 +10,8 @@
     "email": "",
     "mapsShortUrl": "https://maps.app.goo.gl/zGVzuUZWmBH7AUN26",
     "mapsDestinationQuery": "Jubiler Wołoska, Antoniego Edwarda Odyńca pawilon 7, 02-507 Warszawa",
+    "facebookUrl": "https://www.facebook.com/",
+    "instagramUrl": "https://www.instagram.com/",
     "hoursNote": "Pracownia ma charakter kameralnego punktu rzemieślniczego — przed wizytą prosimy o krótki telefon w celu potwierdzenia obecności mistrza złotnika.",
     "typicalHours": [
       {
@@ -154,5 +156,10 @@
       "price": "wycena indywidualna",
       "turnaround": "3–7 dni"
     }
+  ],
+  "productCategories": [
+    "Pierścionki",
+    "Naszyjniki",
+    "Zaręczynowe"
   ]
 }

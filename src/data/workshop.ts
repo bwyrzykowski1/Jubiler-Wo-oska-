@@ -1,3 +1,5 @@
+import { DEFAULT_PRODUCT_CATEGORIES } from './jewelry';
+
 export interface WorkshopHoursRow {
   days: string;
   hours: string;
@@ -14,8 +16,23 @@ export interface WorkshopInfo {
   email: string;
   mapsShortUrl: string;
   mapsDestinationQuery: string;
+  facebookUrl?: string;
+  instagramUrl?: string;
   hoursNote: string;
   typicalHours: WorkshopHoursRow[];
+}
+
+export function normalizeExternalUrl(raw?: string): string | null {
+  const trimmed = (raw || '').trim();
+  if (!trimmed) return null;
+  try {
+    const withProtocol = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+    const parsed = new URL(withProtocol);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
+    return parsed.toString();
+  } catch {
+    return null;
+  }
 }
 
 export interface ServicePriceItem {
@@ -62,6 +79,7 @@ export interface SiteContent {
   aboutContent: AboutContent;
   servicePrices: ServicePriceItem[];
   bespokePrices: ServicePriceItem[];
+  productCategories?: string[];
 }
 
 export const WORKSHOP_INFO: WorkshopInfo = {
@@ -75,6 +93,8 @@ export const WORKSHOP_INFO: WorkshopInfo = {
   email: '',
   mapsShortUrl: 'https://maps.app.goo.gl/zGVzuUZWmBH7AUN26',
   mapsDestinationQuery: 'Jubiler Wołoska, Antoniego Edwarda Odyńca pawilon 7, 02-507 Warszawa',
+  facebookUrl: 'https://www.facebook.com/',
+  instagramUrl: 'https://www.instagram.com/',
   hoursNote:
     'Pracownia ma charakter kameralnego punktu rzemieślniczego — przed wizytą prosimy o krótki telefon w celu potwierdzenia obecności mistrza złotnika.',
   typicalHours: [
@@ -232,4 +252,5 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
   },
   servicePrices: SERVICE_PRICES,
   bespokePrices: BESPOKE_PRICES,
+  productCategories: DEFAULT_PRODUCT_CATEGORIES,
 };

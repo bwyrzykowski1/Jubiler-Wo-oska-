@@ -11,11 +11,16 @@ import {
   Plus,
   RotateCcw,
   Save,
+  Tag,
   Trash2,
   X,
 } from 'lucide-react';
 import { extract3dEmbedUrl } from '../lib/embed3d';
-import { GEMSTONE_TYPES, PRECIOUS_METALS } from '../data/jewelry';
+import {
+  GEMSTONE_TYPES,
+  mergeProductCategories,
+  PRECIOUS_METALS,
+} from '../data/jewelry';
 import type {
   GemstoneType,
   JewelryPiece,
@@ -108,8 +113,11 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
   const [saving, setSaving] = useState(false);
 
   // Catalog Add/Edit State
-  const [catalogSubTab, setCatalogSubTab] = useState<'list' | 'add' | 'edit'>('list');
+  const [catalogSubTab, setCatalogSubTab] = useState<'list' | 'add' | 'edit' | 'categories'>('list');
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [newCategoryName, setNewCategoryName] = useState('');
+  const [inlineCategoryOpen, setInlineCategoryOpen] = useState(false);
+  const [inlineCategoryName, setInlineCategoryName] = useState('');
   const [prodName, setProdName] = useState('');
   const [prodCategory, setProdCategory] = useState<ProductCategory>('Pierścionki');
   const [prodMetal, setProdMetal] = useState<PreciousMetal>('Złoto żółte 585');
@@ -129,6 +137,7 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
 
   // Editable Site Content Draft
   const [draftContent, setDraftContent] = useState<SiteContent>(siteContent);
+  const availableCategories = mergeProductCategories(draftContent.productCategories, products);
   const [heroImageUpload, setHeroImageUpload] = useState<string | null>(null);
   const [aboutImageUpload, setAboutImageUpload] = useState<string | null>(null);
 
@@ -222,7 +231,9 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
   const resetProductForm = () => {
     setEditingId(null);
     setProdName('');
-    setProdCategory('Pierścionki');
+    setProdCategory(availableCategories[0] || 'Pierścionki');
+    setInlineCategoryOpen(false);
+    setInlineCategoryName('');
     setProdMetal('Złoto żółte 585');
     setProdGemstone('Diament / Brylant');
     setProdSpecs('');
@@ -362,6 +373,70 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
       setErrorMsg('Nie udało się zapisać zmian.');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleAddCategory = async (rawName: string, selectAfterAdd = false) => {
+    const clean = rawName.trim();
+    clearMessages();
+    if (!clean) {
+      setErrorMsg('Wpisz nazwę nowej kategorii (np. Kolczyki lub Bransoletki).');
+      return;
+    }
+    if (clean.toLocaleLowerCase('pl-PL') === 'wszystkie') {
+      setErrorMsg('Nazwa „Wszystkie” jest zarezerwowana dla pełnej listy wyrobów.');
+      return;
+    }
+    const existing = availableCategories.find(
+      (cat) => cat.toLocaleLowerCase('pl-PL') === clean.toLocaleLowerCase('pl-PL')
+    );
+    if (existing) {
+      if (selectAfterAdd) {
+        setProdCategory(existing);
+        setInlineCategoryName('');
+        setInlineCategoryOpen(false);
+      }
+      setFeedback(`Kategoria „${existing}” już istnieje na liście.`);
+      return;
+    }
+
+    const nextCategories = [...availableCategories, clean];
+    setDraftContent((prev) => ({ ...prev, productCategories: nextCategories }));
+    await saveSiteContent(
+      { productCategories: nextCategories },
+      `Dodano nową kategorię „${clean}”.`
+    );
+    if (selectAfterAdd) {
+      setProdCategory(clean);
+      setInlineCategoryName('');
+      setInlineCategoryOpen(false);
+    } else {
+      setNewCategoryName('');
+    }
+  };
+
+  const handleDeleteCategory = async (categoryToRemove: string) => {
+    clearMessages();
+    if (availableCategories.length <= 1) {
+      setErrorMsg('W galerii musi pozostać co najmniej jedna kategoria produktów.');
+      return;
+    }
+    const assignedCount = products.filter((p) => p.category === categoryToRemove).length;
+    if (assignedCount > 0) {
+      setErrorMsg(
+        `Kategoria „${categoryToRemove}” jest przypisana do ${assignedCount} wyrobów. Zmień najpierw ich kategorię, aby ją usunąć.`
+      );
+      return;
+    }
+
+    const nextCategories = availableCategories.filter((cat) => cat !== categoryToRemove);
+    setDraftContent((prev) => ({ ...prev, productCategories: nextCategories }));
+    await saveSiteContent(
+      { productCategories: nextCategories },
+      `Usunięto kategorię „${categoryToRemove}”.`
+    );
+    if (prodCategory === categoryToRemove && nextCategories[0]) {
+      setProdCategory(nextCategories[0]);
     }
   };
 
@@ -647,6 +722,21 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
                       <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                       Dodaj nowy wyrób
                     </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        clearMessages();
+                        setCatalogSubTab('categories');
+                      }}
+                      className={`inline-flex items-center gap-1.5 border px-3.5 py-1.5 text-xs font-medium cursor-pointer ${
+                        catalogSubTab === 'categories'
+                          ? 'border-[#735830] bg-[#735830] text-white'
+                          : 'border-[#E6E2D8] bg-white text-[#57534E]'
+                      }`}
+                    >
+                      <Tag className="h-3.5 w-3.5" aria-hidden="true" />
+                      Kategorie ({availableCategories.length})
+                    </button>
                   </div>
 
                   {catalogSubTab === 'list' && (
@@ -661,7 +751,93 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
                   )}
                 </div>
 
-                {catalogSubTab === 'list' ? (
+                {catalogSubTab === 'categories' ? (
+                  <div className="space-y-5">
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        handleAddCategory(newCategoryName, false);
+                      }}
+                      className="border border-[#E6E2D8] bg-white p-5 space-y-3"
+                    >
+                      <div>
+                        <h3 className="text-base font-medium text-[#18181B]">
+                          Dodaj nową kategorię produktów
+                        </h3>
+                        <p className="mt-1 text-xs text-[#57534E]">
+                          Nowe kategorie natychmiast pojawiają się jako zakładki filtrów w galerii
+                          oraz w formularzu dodawania wyrobów.
+                        </p>
+                      </div>
+                      <div className="flex flex-col sm:flex-row gap-2.5">
+                        <input
+                          type="text"
+                          value={newCategoryName}
+                          onChange={(e) => setNewCategoryName(e.target.value)}
+                          placeholder="np. Kolczyki, Bransoletki, Obrączki ślubne, Zawieszki..."
+                          className="h-11 flex-1 border border-[#E6E2D8] bg-[#FAF9F6] px-3 text-sm text-[#18181B] focus:border-[#735830] focus:outline-none"
+                        />
+                        <button
+                          type="submit"
+                          disabled={saving}
+                          className="inline-flex h-11 items-center justify-center gap-2 bg-[#18181B] px-5 text-xs font-medium text-white transition-colors hover:bg-[#27272A] disabled:opacity-60 whitespace-nowrap shrink-0 cursor-pointer"
+                        >
+                          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                          Dodaj kategorię
+                        </button>
+                      </div>
+                    </form>
+
+                    <div className="border border-[#E6E2D8] bg-white">
+                      <div className="border-b border-[#E6E2D8] px-4 py-3 text-xs font-medium text-[#57534E]">
+                        Aktywne kategorie w galerii ({availableCategories.length})
+                      </div>
+                      <ul className="divide-y divide-[#E6E2D8]">
+                        {availableCategories.map((cat) => {
+                          const count = products.filter((p) => p.category === cat).length;
+                          const canDelete = count === 0 && availableCategories.length > 1;
+                          return (
+                            <li
+                              key={cat}
+                              className="flex items-center justify-between gap-4 px-4 py-3"
+                            >
+                              <div className="min-w-0">
+                                <p className="text-sm font-medium text-[#18181B] truncate">{cat}</p>
+                                <p className="text-xs text-[#57534E] tabular-nums">
+                                  {count === 0
+                                    ? 'Brak przypisanych wyrobów'
+                                    : count === 1
+                                    ? '1 przypisany wyrób'
+                                    : count % 10 >= 2 &&
+                                      count % 10 <= 4 &&
+                                      (count % 100 < 12 || count % 100 > 14)
+                                    ? `${count} przypisane wyroby`
+                                    : `${count} przypisanych wyrobów`}
+                                </p>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteCategory(cat)}
+                                disabled={saving || !canDelete}
+                                title={
+                                  count > 0
+                                    ? 'Zmień kategorię przypisanych wyrobów, aby usunąć tę kategorię'
+                                    : availableCategories.length <= 1
+                                    ? 'Musi pozostać co najmniej jedna kategoria'
+                                    : `Usuń kategorię ${cat}`
+                                }
+                                className="inline-flex items-center gap-1 border border-[#E6E2D8] px-3 py-1.5 text-xs text-[#57534E] hover:border-red-300 hover:text-red-700 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shrink-0"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                Usuń
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+                  </div>
+                ) : catalogSubTab === 'list' ? (
                   <ul className="divide-y divide-[#E6E2D8] border border-[#E6E2D8] bg-white">
                     {products.map((item) => (
                       <li
@@ -779,18 +955,54 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-[#18181B] mb-1.5">
-                          Kategoria
-                        </label>
+                        <div className="flex items-center justify-between gap-2 mb-1.5">
+                          <label className="block text-xs font-medium text-[#18181B]">
+                            Kategoria
+                          </label>
+                          <button
+                            type="button"
+                            onClick={() => setInlineCategoryOpen((prev) => !prev)}
+                            className="text-[11px] font-medium text-[#735830] hover:underline cursor-pointer"
+                          >
+                            {inlineCategoryOpen ? 'Zamknij' : '+ Nowa kategoria'}
+                          </button>
+                        </div>
                         <select
                           value={prodCategory}
                           onChange={(e) => setProdCategory(e.target.value as ProductCategory)}
                           className="h-11 w-full border border-[#E6E2D8] bg-white px-3 text-sm text-[#18181B]"
                         >
-                          <option value="Pierścionki">Pierścionki</option>
-                          <option value="Zaręczynowe">Zaręczynowe</option>
-                          <option value="Naszyjniki">Naszyjniki</option>
+                          {availableCategories.map((cat) => (
+                            <option key={cat} value={cat}>
+                              {cat}
+                            </option>
+                          ))}
                         </select>
+                        {inlineCategoryOpen && (
+                          <div className="mt-2 flex gap-2">
+                            <input
+                              type="text"
+                              value={inlineCategoryName}
+                              onChange={(e) => setInlineCategoryName(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') {
+                                  e.preventDefault();
+                                  handleAddCategory(inlineCategoryName, true);
+                                }
+                              }}
+                              placeholder="np. Kolczyki"
+                              className="h-9 flex-1 border border-[#E6E2D8] bg-[#FAF9F6] px-2.5 text-xs text-[#18181B] focus:border-[#735830] focus:outline-none"
+                            />
+                            <button
+                              type="button"
+                              disabled={saving}
+                              onClick={() => handleAddCategory(inlineCategoryName, true)}
+                              className="border border-[#18181B] bg-[#18181B] px-3 text-xs font-medium text-white hover:bg-[#27272A] disabled:opacity-60 whitespace-nowrap cursor-pointer"
+                            >
+                              Dodaj
+                            </button>
+                          </div>
+                        )}
                       </div>
                       <div>
                         <label className="block text-xs font-medium text-[#18181B] mb-1.5">
@@ -1498,7 +1710,52 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
                         className="h-10 w-full border border-[#E6E2D8] bg-[#FAF9F6] px-3 text-xs"
                       />
                     </div>
+                    <div>
+                      <label className="block text-xs font-medium text-[#18181B] mb-1">
+                        Link do profilu Facebook (opcjonalnie)
+                      </label>
+                      <input
+                        type="url"
+                        value={draftContent.workshopInfo.facebookUrl ?? ''}
+                        onChange={(e) =>
+                          setDraftContent((prev) => ({
+                            ...prev,
+                            workshopInfo: {
+                              ...prev.workshopInfo,
+                              facebookUrl: e.target.value,
+                            },
+                          }))
+                        }
+                        placeholder="https://www.facebook.com/twoja-pracownia"
+                        className="h-10 w-full border border-[#E6E2D8] bg-[#FAF9F6] px-3 text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-[#18181B] mb-1">
+                        Link do profilu Instagram (opcjonalnie)
+                      </label>
+                      <input
+                        type="url"
+                        value={draftContent.workshopInfo.instagramUrl ?? ''}
+                        onChange={(e) =>
+                          setDraftContent((prev) => ({
+                            ...prev,
+                            workshopInfo: {
+                              ...prev.workshopInfo,
+                              instagramUrl: e.target.value,
+                            },
+                          }))
+                        }
+                        placeholder="https://www.instagram.com/twoja-pracownia"
+                        className="h-10 w-full border border-[#E6E2D8] bg-[#FAF9F6] px-3 text-xs"
+                      />
+                    </div>
                   </div>
+                  <p className="text-[11px] text-[#57534E]">
+                    Wklej pełne adresy profili Facebook i Instagram, aby przyciski w stopce i sekcji
+                    Kontakt kierowały bezpośrednio na Twoje konta. Pozostawienie pola pustego ukryje
+                    dany przycisk.
+                  </p>
 
                   <div>
                     <label className="block text-xs font-medium text-[#18181B] mb-1">
@@ -1611,8 +1868,11 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
                         onChange={(e) => setPushCategory(e.target.value)}
                         className="h-10 w-full border border-[#E6E2D8] bg-[#FAF9F6] px-3 text-sm"
                       >
-                        <option value="Pierścionki">Pierścionki</option>
-                        <option value="Naszyjniki">Naszyjniki</option>
+                        {availableCategories.map((cat) => (
+                          <option key={cat} value={cat}>
+                            {cat}
+                          </option>
+                        ))}
                         <option value="Kamienie kolekcjonerskie">Kamienie kolekcjonerskie</option>
                       </select>
                     </div>

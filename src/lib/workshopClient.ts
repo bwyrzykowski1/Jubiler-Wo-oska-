@@ -157,7 +157,19 @@ export async function loadSiteContentData(): Promise<SiteContent> {
     }
   }
   const stored = await idbGet<SiteContent>('siteContent');
-  return stored || DEFAULT_SITE_CONTENT;
+  if (!stored) return DEFAULT_SITE_CONTENT;
+  return {
+    ...DEFAULT_SITE_CONTENT,
+    ...stored,
+    workshopInfo: {
+      ...DEFAULT_SITE_CONTENT.workshopInfo,
+      ...stored.workshopInfo,
+    },
+    productCategories:
+      Array.isArray(stored.productCategories) && stored.productCategories.length > 0
+        ? stored.productCategories
+        : DEFAULT_SITE_CONTENT.productCategories,
+  };
 }
 
 export async function saveProductData(
@@ -199,7 +211,7 @@ export async function saveProductData(
     const updated: JewelryPiece = {
       ...prev,
       name: payload.name?.trim() || prev.name,
-      category: payload.category || prev.category,
+      category: payload.category?.trim() || prev.category,
       metal: payload.metal || prev.metal,
       gemstone: payload.gemstone || prev.gemstone,
       gemstoneSpecs: payload.gemstoneSpecs ?? prev.gemstoneSpecs,
@@ -225,7 +237,7 @@ export async function saveProductData(
   const newPiece: JewelryPiece = {
     id: `local-${Date.now()}`,
     name: payload.name.trim(),
-    category: payload.category || 'Pierścionki',
+    category: payload.category?.trim() || 'Pierścionki',
     metal: payload.metal || 'Złoto żółte 585',
     gemstone: payload.gemstone || 'Diament / Brylant',
     gemstoneSpecs: payload.gemstoneSpecs || payload.gemstone || 'Kamień naturalny',
@@ -332,6 +344,7 @@ export async function saveSiteContentData(
         },
     servicePrices: patch.servicePrices ?? current.servicePrices,
     bespokePrices: patch.bespokePrices ?? current.bespokePrices,
+    productCategories: patch.productCategories ?? current.productCategories,
   };
 
   await idbSet('siteContent', updated);

@@ -2,6 +2,7 @@ import React from 'react';
 import { Phone } from 'lucide-react';
 import type { WorkshopInfo } from '../data/workshop';
 import { PWAInstallButton } from './PWAInstallButton';
+import { SocialLinks } from './SocialLinks';
 import type { AppTab } from './TopNav';
 
 interface FooterProps {
@@ -40,6 +41,13 @@ export const Footer: React.FC<FooterProps> = ({
               <Phone className="h-3.5 w-3.5" aria-hidden="true" />
               <span className="tabular-nums">{workshopInfo.phoneDisplay}</span>
             </a>
+            <div className="mt-4">
+              <SocialLinks
+                facebookUrl={workshopInfo.facebookUrl}
+                instagramUrl={workshopInfo.instagramUrl}
+                variant="compact"
+              />
+            </div>
           </div>
 
           <div className="md:col-span-4">

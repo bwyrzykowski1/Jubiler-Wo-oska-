@@ -148,6 +148,10 @@ function getSiteContent(): SiteContent {
       bespokePrices: Array.isArray(parsed.bespokePrices)
         ? parsed.bespokePrices
         : DEFAULT_SITE_CONTENT.bespokePrices,
+      productCategories:
+        Array.isArray(parsed.productCategories) && parsed.productCategories.length > 0
+          ? parsed.productCategories
+          : DEFAULT_SITE_CONTENT.productCategories,
     };
   } catch {
     return DEFAULT_SITE_CONTENT;
@@ -401,6 +405,16 @@ async function createApp() {
       bespokePrices: Array.isArray(body.bespokePrices)
         ? body.bespokePrices
         : current.bespokePrices,
+      productCategories:
+        Array.isArray(body.productCategories) && body.productCategories.length > 0
+          ? Array.from(
+              new Set(
+                body.productCategories
+                  .map((c) => String(c || '').trim())
+                  .filter((c) => c.length > 0 && c.toLocaleLowerCase('pl-PL') !== 'wszystkie')
+              )
+            )
+          : current.productCategories,
     };
 
     writeJsonFile(SITE_CONTENT_FILE, updated);
@@ -464,7 +478,7 @@ async function createApp() {
       return;
     }
 
-    const category = body.category || 'Pierścionki';
+    const category = String(body.category || '').trim() || 'Pierścionki';
     const metal = body.metal || 'Złoto żółte 585';
     const gemstone = body.gemstone || 'Diament / Brylant';
     const shortNote =
@@ -576,7 +590,10 @@ async function createApp() {
     const updated: JewelryPiece = {
       ...existing,
       name: body.name !== undefined ? String(body.name).trim() || existing.name : existing.name,
-      category: body.category || existing.category,
+      category:
+        body.category !== undefined
+          ? String(body.category).trim() || existing.category
+          : existing.category,
       metal: body.metal || existing.metal,
       gemstone: body.gemstone || existing.gemstone,
       gemstoneSpecs:

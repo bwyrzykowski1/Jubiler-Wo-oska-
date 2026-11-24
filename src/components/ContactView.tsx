@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { Check, Clock, Copy, MapPin, Phone } from 'lucide-react';
+import { normalizeExternalUrl } from '../data/workshop';
 import type { WorkshopInfo } from '../data/workshop';
+import { SocialLinks } from './SocialLinks';
 
 interface ContactViewProps {
   workshopInfo: WorkshopInfo;
@@ -80,6 +82,20 @@ export const ContactView: React.FC<ContactViewProps> = ({
                 </>
               )}
             </button>
+
+            {(normalizeExternalUrl(workshopInfo.facebookUrl) ||
+              normalizeExternalUrl(workshopInfo.instagramUrl)) && (
+              <div className="border-t border-[#E6E2D8] pt-5 mt-5">
+                <p className="text-xs font-medium uppercase tracking-wider text-[#57534E] mb-3">
+                  Media społecznościowe
+                </p>
+                <SocialLinks
+                  facebookUrl={workshopInfo.facebookUrl}
+                  instagramUrl={workshopInfo.instagramUrl}
+                  variant="buttons"
+                />
+              </div>
+            )}
           </div>
         </div>
 

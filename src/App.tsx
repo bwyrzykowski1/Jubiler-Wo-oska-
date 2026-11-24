@@ -121,6 +121,7 @@ export default function App() {
           <>
             <GalleryView
               products={products}
+              productCategories={siteContent.productCategories}
               heroContent={siteContent.heroContent}
               onContactAboutPiece={() => navigateToTab('kontakt')}
               onNavigateAbout={() => navigateToTab('o-pracowni')}
