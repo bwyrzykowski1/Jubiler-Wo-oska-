@@ -28,7 +28,12 @@ import type {
   ProductCategory,
 } from '../data/jewelry';
 import { resolveMediaUrl } from '../data/mediaAssets';
-import type { ServicePriceItem, SiteContent } from '../data/workshop';
+import type {
+  CraftProcessStep,
+  HomeServiceItem,
+  ServicePriceItem,
+  SiteContent,
+} from '../data/workshop';
 import {
   deleteProductData,
   isBackendAvailable,
@@ -49,9 +54,54 @@ interface OwnerPanelModalProps {
   onAnnouncementsUpdated?: () => void;
 }
 
-type OwnerTab = 'katalog' | 'cennik' | 'o-pracowni' | 'kontakt' | 'zapytania';
+type OwnerTab =
+  | 'katalog'
+  | 'strona-glowna'
+  | 'cennik'
+  | 'opinie'
+  | 'o-pracowni'
+  | 'kontakt'
+  | 'zapytania';
 
 const PIN_SESSION_KEY = 'jw_owner_pin_session';
+
+const INPUT_CLASS =
+  'h-10 w-full border border-white/15 bg-[#111113] px-3 text-sm text-[#FAF9F6] placeholder:text-[#7F7A70] focus:border-[#C8A97E] focus:outline-none transition-colors';
+const INPUT_COMPACT_CLASS =
+  'h-9 w-full border border-white/15 bg-[#111113] px-2.5 text-xs text-[#FAF9F6] placeholder:text-[#7F7A70] focus:border-[#C8A97E] focus:outline-none transition-colors';
+const TEXTAREA_CLASS =
+  'w-full border border-white/15 bg-[#111113] p-3 text-sm text-[#FAF9F6] placeholder:text-[#7F7A70] focus:border-[#C8A97E] focus:outline-none transition-colors';
+const TEXTAREA_COMPACT_CLASS =
+  'w-full border border-white/15 bg-[#111113] p-2.5 text-xs text-[#FAF9F6] placeholder:text-[#7F7A70] focus:border-[#C8A97E] focus:outline-none transition-colors';
+const LABEL_CLASS = 'block text-xs font-medium text-[#D4CFC5] mb-1.5';
+const SECTION_CARD_CLASS = 'border border-white/10 bg-[#18181B] p-5 space-y-4';
+const PRIMARY_BTN_CLASS =
+  'inline-flex items-center justify-center gap-2 bg-[#C8A97E] px-6 py-3 text-xs font-semibold text-[#111113] transition-colors hover:bg-[#D8BC95] disabled:opacity-60 cursor-pointer';
+const SECONDARY_BTN_CLASS =
+  'inline-flex items-center justify-center gap-1.5 border border-white/15 bg-[#111113] px-3.5 py-1.5 text-xs font-medium text-[#E6E2D8] transition-colors hover:border-[#C8A97E]/60 hover:text-[#FAF9F6] disabled:opacity-40 cursor-pointer';
+
+async function readImageOrLosslessSvg(file: File): Promise<string> {
+  const isSvg =
+    file.type === 'image/svg+xml' || file.name.toLowerCase().endsWith('.svg');
+  if (isSvg) {
+    const rawSvg = await file.text();
+    if (!/<svg[\s>]/i.test(rawSvg)) {
+      throw new Error('Wybrany plik SVG nie zawiera prawidłowego znacznika <svg>.');
+    }
+    const sanitized = rawSvg
+      .replace(/<script[\s\S]*?<\/script>/gi, '')
+      .replace(/<foreignObject[\s\S]*?<\/foreignObject>/gi, '')
+      .replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+      .replace(/(href|xlink:href)\s*=\s*(["'])\s*javascript:[^"']*\2/gi, '');
+    const bytes = new TextEncoder().encode(sanitized);
+    let binary = '';
+    bytes.forEach((b) => {
+      binary += String.fromCharCode(b);
+    });
+    return `data:image/svg+xml;base64,${btoa(binary)}`;
+  }
+  return compressImageFile(file);
+}
 
 async function compressImageFile(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -140,6 +190,7 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
   const availableCategories = mergeProductCategories(draftContent.productCategories, products);
   const [heroImageUpload, setHeroImageUpload] = useState<string | null>(null);
   const [aboutImageUpload, setAboutImageUpload] = useState<string | null>(null);
+  const [logoImageUpload, setLogoImageUpload] = useState<string | null>(null);
 
   const [backendMode, setBackendMode] = useState<'server' | 'static' | null>(null);
   const [newStaticPin, setNewStaticPin] = useState('');
@@ -225,7 +276,7 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
     link.click();
     link.remove();
     URL.revokeObjectURL(url);
-    setFeedback('Pobrano plik kopii zapasowej JSON (katalog i treść strony).');
+    setFeedback('Pobrano plik kopii zapasowej JSON (katalog i cała treść strony).');
   };
 
   const resetProductForm = () => {
@@ -350,6 +401,7 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
     patch: Partial<SiteContent> & {
       heroImageDataUrl?: string;
       aboutImageDataUrl?: string;
+      logoImageDataUrl?: string;
     },
     successLabel: string
   ) => {
@@ -368,6 +420,7 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
       }
       setHeroImageUpload(null);
       setAboutImageUpload(null);
+      setLogoImageUpload(null);
       setFeedback(successLabel);
     } catch {
       setErrorMsg('Nie udało się zapisać zmian.');
@@ -440,6 +493,88 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
     }
   };
 
+  // Home services helpers
+  const updateHomeService = (idx: number, field: keyof HomeServiceItem, value: string) => {
+    setDraftContent((prev) => {
+      const next = [...prev.homeServices];
+      next[idx] = { ...next[idx], [field]: value };
+      return { ...prev, homeServices: next };
+    });
+  };
+
+  const addHomeService = () => {
+    setDraftContent((prev) => {
+      const nextNum = String(prev.homeServices.length + 1).padStart(2, '0');
+      return {
+        ...prev,
+        homeServices: [
+          ...prev.homeServices,
+          {
+            index: nextNum,
+            title: 'Nowa usługa jubilerska',
+            description: 'Krótki opis oferowanej usługi w pracowni.',
+          },
+        ],
+      };
+    });
+  };
+
+  const removeHomeService = (idx: number) => {
+    setDraftContent((prev) => {
+      if (prev.homeServices.length <= 1) return prev;
+      return {
+        ...prev,
+        homeServices: prev.homeServices.filter((_, i) => i !== idx),
+      };
+    });
+  };
+
+  // Process steps helpers
+  const updateProcessStep = (idx: number, field: keyof CraftProcessStep, value: string) => {
+    setDraftContent((prev) => {
+      const next = [...prev.processSection.steps];
+      next[idx] = { ...next[idx], [field]: value };
+      return {
+        ...prev,
+        processSection: { ...prev.processSection, steps: next },
+      };
+    });
+  };
+
+  const addProcessStep = () => {
+    setDraftContent((prev) => {
+      const nextNum = `${String(prev.processSection.steps.length + 1).padStart(2, '0')}.`;
+      return {
+        ...prev,
+        processSection: {
+          ...prev.processSection,
+          steps: [
+            ...prev.processSection.steps,
+            {
+              step: nextNum,
+              title: 'Nowy etap realizacji',
+              description: 'Opis kolejnego etapu pracy nad projektem.',
+            },
+          ],
+        },
+      };
+    });
+  };
+
+  const removeProcessStep = (idx: number) => {
+    setDraftContent((prev) => {
+      if (prev.processSection.steps.length <= 1) return prev;
+      return {
+        ...prev,
+        processSection: {
+          ...prev.processSection,
+          steps: prev.processSection.steps.filter((_, i) => i !== idx),
+        },
+      };
+    });
+  };
+
+  // Price rows helpers
   const updatePriceRow = (
     listKey: 'servicePrices' | 'bespokePrices',
     idx: number,
@@ -523,23 +658,26 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-3 sm:p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="owner-panel-title"
       onClick={onClose}
     >
       <div
-        className="max-h-[92vh] w-full max-w-4xl overflow-y-auto bg-[#FAF9F6] border border-[#E6E2D8] p-5 sm:p-8 shadow-2xl"
+        className="max-h-[92vh] w-full max-w-5xl overflow-y-auto bg-[#141416] border border-white/12 p-5 sm:p-8 shadow-2xl text-[#FAF9F6]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-start justify-between gap-4 border-b border-[#E6E2D8] pb-4">
+        <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-4">
           <div>
-            <p className="text-xs font-medium uppercase tracking-wider text-[#735830]">
-              Zarządzanie całą stroną pracowni
+            <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-[#C8A97E]">
+              Pełna edycja strony pracowni
             </p>
-            <h2 id="owner-panel-title" className="mt-1 text-2xl md:text-3xl font-medium text-[#18181B]">
+            <h2
+              id="owner-panel-title"
+              className="mt-1 font-serif text-2xl md:text-3xl font-medium text-[#FAF9F6]"
+            >
               Panel właściciela
             </h2>
           </div>
@@ -548,7 +686,7 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
               <button
                 type="button"
                 onClick={handleLogout}
-                className="inline-flex items-center gap-1.5 border border-[#E6E2D8] bg-white px-3 py-1.5 text-xs text-[#57534E] hover:text-[#18181B] cursor-pointer"
+                className="inline-flex items-center gap-1.5 border border-white/15 bg-[#18181B] px-3 py-1.5 text-xs text-[#C7C1B5] hover:border-[#C8A97E]/60 hover:text-[#FAF9F6] transition-colors cursor-pointer"
               >
                 <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
                 Wyloguj
@@ -558,7 +696,7 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
               type="button"
               onClick={onClose}
               aria-label="Zamknij panel właściciela"
-              className="p-1.5 text-[#57534E] hover:text-[#18181B] cursor-pointer"
+              className="p-1.5 text-[#A8A29E] hover:text-[#FAF9F6] transition-colors cursor-pointer"
             >
               <X className="h-5 w-5" />
             </button>
@@ -567,14 +705,15 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
 
         {!verifiedPin ? (
           <form onSubmit={handleVerifyPin} className="mt-6 max-w-sm space-y-4">
-            <div className="flex items-center gap-2 text-sm text-[#57534E]">
-              <Lock className="h-4 w-4 text-[#735830] shrink-0" aria-hidden="true" />
+            <div className="flex items-center gap-2.5 text-sm text-[#C7C1B5]">
+              <Lock className="h-4 w-4 text-[#C8A97E] shrink-0" aria-hidden="true" />
               <span>
-                Wpisz kod PIN pracowni, aby edytować cennik, zdjęcia, opisy oraz dane kontaktowe.
+                Wpisz kod PIN pracowni, aby ręcznie edytować wszystkie sekcje, usługi, cennik,
+                zdjęcia oraz katalog wyrobów.
               </span>
             </div>
             <div>
-              <label htmlFor="owner-pin-input" className="block text-xs font-medium text-[#18181B] mb-1.5">
+              <label htmlFor="owner-pin-input" className={LABEL_CLASS}>
                 Kod PIN pracowni
               </label>
               <input
@@ -584,18 +723,18 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
                 onChange={(e) => setPin(e.target.value)}
                 placeholder="••••"
                 required
-                className="h-11 w-full border border-[#E6E2D8] bg-white px-3 text-sm text-[#18181B] focus:border-[#735830] focus:outline-none"
+                className="h-11 w-full border border-white/15 bg-[#111113] px-3 text-sm text-[#FAF9F6] focus:border-[#C8A97E] focus:outline-none"
               />
             </div>
             {authError && (
-              <p className="text-xs text-red-700 bg-red-50 border border-red-200 px-3 py-2">
+              <p className="text-xs text-red-300 bg-red-950/50 border border-red-400/30 px-3 py-2">
                 {authError}
               </p>
             )}
             <button
               type="submit"
               disabled={checkingPin}
-              className="bg-[#18181B] px-5 py-2.5 text-xs font-medium text-white hover:bg-[#27272A] cursor-pointer"
+              className={PRIMARY_BTN_CLASS}
             >
               {checkingPin ? 'Sprawdzanie...' : 'Odblokuj panel'}
             </button>
@@ -603,12 +742,14 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
         ) : (
           <div className="mt-5">
             {/* Section Navigation */}
-            <div className="flex flex-wrap gap-2 border-b border-[#E6E2D8] pb-4">
+            <div className="flex flex-wrap gap-2 border-b border-white/10 pb-4">
               {(
                 [
                   { id: 'katalog', label: `Galeria (${products.length})` },
+                  { id: 'strona-glowna', label: 'Strona główna i Usługi' },
                   { id: 'cennik', label: 'Cennik' },
-                  { id: 'o-pracowni', label: 'O pracowni i Hero' },
+                  { id: 'opinie', label: `Opinie (${draftContent.reviewsSection.reviews.length})` },
+                  { id: 'o-pracowni', label: 'O pracowni' },
                   { id: 'kontakt', label: 'Kontakt i Dojazd' },
                   { id: 'zapytania', label: 'Powiadomienia Push' },
                 ] as { id: OwnerTab; label: string }[]
@@ -622,8 +763,8 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
                   }}
                   className={`border px-3.5 py-2 text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
                     activeTab === tab.id
-                      ? 'border-[#18181B] bg-[#18181B] text-white'
-                      : 'border-[#E6E2D8] bg-white text-[#57534E] hover:border-[#18181B] hover:text-[#18181B]'
+                      ? 'border-[#C8A97E] bg-[#C8A97E] text-[#111113] font-semibold'
+                      : 'border-white/12 bg-[#18181B] text-[#C7C1B5] hover:border-[#C8A97E]/50 hover:text-[#FAF9F6]'
                   }`}
                 >
                   {tab.label}
@@ -632,29 +773,28 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
             </div>
 
             {backendMode === 'static' && (
-              <div className="mt-4 border border-[#E6E2D8] bg-white p-4 space-y-3">
+              <div className="mt-4 border border-white/10 bg-[#18181B] p-4 space-y-3">
                 <div className="flex flex-wrap items-start justify-between gap-3">
-                  <p className="text-xs text-[#57534E] leading-relaxed max-w-2xl">
-                    <strong className="text-[#18181B]">Tryb statyczny (GitHub Pages):</strong>{' '}
-                    zmiany zapisują się w pamięci tej przeglądarki (IndexedDB). Aby opublikować
-                    zmiany globalnie dla wszystkich klientów, uruchom aplikację z serwerem Node.js
-                    lub pobierz kopię JSON.
+                  <p className="text-xs text-[#C7C1B5] leading-relaxed max-w-2xl">
+                    <strong className="text-[#FAF9F6]">Tryb statyczny (GitHub Pages):</strong>{' '}
+                    zmiany zapisują się w pamięci tej przeglądarki (IndexedDB). Aby przenieść je
+                    między urządzeniami lub wgrać na stałe do kodu, pobierz kopię zapasową JSON.
                   </p>
                   <button
                     type="button"
                     onClick={handleExportBackup}
-                    className="inline-flex items-center gap-1.5 border border-[#E6E2D8] bg-[#FAF9F6] px-3 py-1.5 text-xs font-medium text-[#18181B] hover:border-[#18181B] shrink-0 cursor-pointer"
+                    className={SECONDARY_BTN_CLASS}
                   >
-                    <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                    <Download className="h-3.5 w-3.5 text-[#C8A97E]" aria-hidden="true" />
                     Pobierz kopię JSON
                   </button>
                 </div>
                 <form
                   onSubmit={handleChangeStaticPin}
-                  className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#E6E2D8]"
+                  className="flex flex-wrap items-center gap-2 pt-2.5 border-t border-white/10"
                 >
-                  <KeyRound className="h-3.5 w-3.5 text-[#735830] shrink-0" aria-hidden="true" />
-                  <label htmlFor="static-pin-change" className="text-xs text-[#57534E]">
+                  <KeyRound className="h-3.5 w-3.5 text-[#C8A97E] shrink-0" aria-hidden="true" />
+                  <label htmlFor="static-pin-change" className="text-xs text-[#C7C1B5]">
                     Zmień PIN w tej przeglądarce:
                   </label>
                   <input
@@ -663,11 +803,11 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
                     value={newStaticPin}
                     onChange={(e) => setNewStaticPin(e.target.value)}
                     placeholder="Nowy PIN (min. 4 znaki)"
-                    className="h-8 border border-[#E6E2D8] bg-[#FAF9F6] px-2.5 text-xs text-[#18181B]"
+                    className="h-8 border border-white/15 bg-[#111113] px-2.5 text-xs text-[#FAF9F6] focus:border-[#C8A97E] focus:outline-none"
                   />
                   <button
                     type="submit"
-                    className="border border-[#18181B] bg-[#18181B] px-3 py-1 text-xs font-medium text-white hover:bg-[#27272A] cursor-pointer"
+                    className="bg-[#C8A97E] px-3 py-1 text-xs font-semibold text-[#111113] hover:bg-[#D8BC95] transition-colors cursor-pointer"
                   >
                     Zapisz PIN
                   </button>
@@ -676,12 +816,12 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
             )}
 
             {feedback && (
-              <p className="mt-4 border border-[#E6E2D8] bg-white px-4 py-2.5 text-xs text-[#18181B]">
+              <p className="mt-4 border border-[#C8A97E]/40 bg-[#C8A97E]/10 px-4 py-2.5 text-xs text-[#FAF9F6]">
                 {feedback}
               </p>
             )}
             {errorMsg && (
-              <p className="mt-4 border border-red-200 bg-red-50 px-4 py-2.5 text-xs text-red-700">
+              <p className="mt-4 border border-red-400/35 bg-red-950/50 px-4 py-2.5 text-xs text-red-200">
                 {errorMsg}
               </p>
             )}
@@ -698,10 +838,10 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
                         resetProductForm();
                         setCatalogSubTab('list');
                       }}
-                      className={`border px-3.5 py-1.5 text-xs font-medium cursor-pointer ${
+                      className={`border px-3.5 py-1.5 text-xs font-medium cursor-pointer transition-colors ${
                         catalogSubTab === 'list'
-                          ? 'border-[#735830] bg-[#735830] text-white'
-                          : 'border-[#E6E2D8] bg-white text-[#57534E]'
+                          ? 'border-[#C8A97E] bg-[#C8A97E]/15 text-[#FAF9F6]'
+                          : 'border-white/12 bg-[#18181B] text-[#C7C1B5] hover:text-[#FAF9F6]'
                       }`}
                     >
                       Lista wyrobów
@@ -713,10 +853,10 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
                         resetProductForm();
                         setCatalogSubTab('add');
                       }}
-                      className={`inline-flex items-center gap-1.5 border px-3.5 py-1.5 text-xs font-medium cursor-pointer ${
+                      className={`inline-flex items-center gap-1.5 border px-3.5 py-1.5 text-xs font-medium cursor-pointer transition-colors ${
                         catalogSubTab === 'add'
-                          ? 'border-[#735830] bg-[#735830] text-white'
-                          : 'border-[#E6E2D8] bg-white text-[#57534E]'
+                          ? 'border-[#C8A97E] bg-[#C8A97E]/15 text-[#FAF9F6]'
+                          : 'border-white/12 bg-[#18181B] text-[#C7C1B5] hover:text-[#FAF9F6]'
                       }`}
                     >
                       <Plus className="h-3.5 w-3.5" aria-hidden="true" />
@@ -728,10 +868,10 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
                         clearMessages();
                         setCatalogSubTab('categories');
                       }}
-                      className={`inline-flex items-center gap-1.5 border px-3.5 py-1.5 text-xs font-medium cursor-pointer ${
+                      className={`inline-flex items-center gap-1.5 border px-3.5 py-1.5 text-xs font-medium cursor-pointer transition-colors ${
                         catalogSubTab === 'categories'
-                          ? 'border-[#735830] bg-[#735830] text-white'
-                          : 'border-[#E6E2D8] bg-white text-[#57534E]'
+                          ? 'border-[#C8A97E] bg-[#C8A97E]/15 text-[#FAF9F6]'
+                          : 'border-white/12 bg-[#18181B] text-[#C7C1B5] hover:text-[#FAF9F6]'
                       }`}
                     >
                       <Tag className="h-3.5 w-3.5" aria-hidden="true" />
@@ -743,9 +883,9 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
                     <button
                       type="button"
                       onClick={handleRestoreDefaultProducts}
-                      className="inline-flex items-center gap-1.5 border border-[#E6E2D8] bg-white px-3 py-1.5 text-xs text-[#57534E] hover:text-[#18181B] cursor-pointer"
+                      className={SECONDARY_BTN_CLASS}
                     >
-                      <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                      <RotateCcw className="h-3.5 w-3.5 text-[#C8A97E]" aria-hidden="true" />
                       Przywróć domyślne wzory
                     </button>
                   )}
@@ -758,13 +898,13 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
                         e.preventDefault();
                         handleAddCategory(newCategoryName, false);
                       }}
-                      className="border border-[#E6E2D8] bg-white p-5 space-y-3"
+                      className={SECTION_CARD_CLASS}
                     >
                       <div>
-                        <h3 className="text-base font-medium text-[#18181B]">
+                        <h3 className="text-base font-medium text-[#FAF9F6]">
                           Dodaj nową kategorię produktów
                         </h3>
-                        <p className="mt-1 text-xs text-[#57534E]">
+                        <p className="mt-1 text-xs text-[#A8A29E]">
                           Nowe kategorie natychmiast pojawiają się jako zakładki filtrów w galerii
                           oraz w formularzu dodawania wyrobów.
                         </p>
@@ -775,12 +915,12 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
                           value={newCategoryName}
                           onChange={(e) => setNewCategoryName(e.target.value)}
                           placeholder="np. Kolczyki, Bransoletki, Obrączki ślubne, Zawieszki..."
-                          className="h-11 flex-1 border border-[#E6E2D8] bg-[#FAF9F6] px-3 text-sm text-[#18181B] focus:border-[#735830] focus:outline-none"
+                          className="h-11 flex-1 border border-white/15 bg-[#111113] px-3 text-sm text-[#FAF9F6] placeholder:text-[#7F7A70] focus:border-[#C8A97E] focus:outline-none"
                         />
                         <button
                           type="submit"
                           disabled={saving}
-                          className="inline-flex h-11 items-center justify-center gap-2 bg-[#18181B] px-5 text-xs font-medium text-white transition-colors hover:bg-[#27272A] disabled:opacity-60 whitespace-nowrap shrink-0 cursor-pointer"
+                          className="inline-flex h-11 items-center justify-center gap-2 bg-[#C8A97E] px-5 text-xs font-semibold text-[#111113] transition-colors hover:bg-[#D8BC95] disabled:opacity-60 whitespace-nowrap shrink-0 cursor-pointer"
                         >
                           <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                           Dodaj kategorię
@@ -788,11 +928,11 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
                       </div>
                     </form>
 
-                    <div className="border border-[#E6E2D8] bg-white">
-                      <div className="border-b border-[#E6E2D8] px-4 py-3 text-xs font-medium text-[#57534E]">
+                    <div className="border border-white/10 bg-[#18181B]">
+                      <div className="border-b border-white/10 px-4 py-3 text-xs font-medium text-[#C7C1B5]">
                         Aktywne kategorie w galerii ({availableCategories.length})
                       </div>
-                      <ul className="divide-y divide-[#E6E2D8]">
+                      <ul className="divide-y divide-white/10">
                         {availableCategories.map((cat) => {
                           const count = products.filter((p) => p.category === cat).length;
                           const canDelete = count === 0 && availableCategories.length > 1;
@@ -802,8 +942,8 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
                               className="flex items-center justify-between gap-4 px-4 py-3"
                             >
                               <div className="min-w-0">
-                                <p className="text-sm font-medium text-[#18181B] truncate">{cat}</p>
-                                <p className="text-xs text-[#57534E] tabular-nums">
+                                <p className="text-sm font-medium text-[#FAF9F6] truncate">{cat}</p>
+                                <p className="text-xs text-[#A8A29E] tabular-nums">
                                   {count === 0
                                     ? 'Brak przypisanych wyrobów'
                                     : count === 1
@@ -826,7 +966,7 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
                                     ? 'Musi pozostać co najmniej jedna kategoria'
                                     : `Usuń kategorię ${cat}`
                                 }
-                                className="inline-flex items-center gap-1 border border-[#E6E2D8] px-3 py-1.5 text-xs text-[#57534E] hover:border-red-300 hover:text-red-700 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shrink-0"
+                                className="inline-flex items-center gap-1 border border-white/12 px-3 py-1.5 text-xs text-[#A8A29E] hover:border-red-400/50 hover:text-red-300 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer shrink-0 transition-colors"
                               >
                                 <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                                 Usuń
@@ -838,7 +978,7 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
                     </div>
                   </div>
                 ) : catalogSubTab === 'list' ? (
-                  <ul className="divide-y divide-[#E6E2D8] border border-[#E6E2D8] bg-white">
+                  <ul className="divide-y divide-white/10 border border-white/10 bg-[#18181B]">
                     {products.map((item) => (
                       <li
                         key={item.id}
@@ -848,11 +988,11 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
                           <img
                             src={resolveMediaUrl(item.image)}
                             alt={item.name}
-                            className="h-14 w-16 object-cover bg-[#F3F1EC] shrink-0"
+                            className="h-14 w-16 object-cover bg-[#111113] border border-white/10 shrink-0"
                           />
                           <div className="min-w-0">
-                            <p className="text-sm font-medium text-[#18181B] truncate">{item.name}</p>
-                            <p className="text-xs text-[#57534E] truncate tabular-nums">
+                            <p className="text-sm font-medium text-[#FAF9F6] truncate">{item.name}</p>
+                            <p className="text-xs text-[#A8A29E] truncate tabular-nums">
                               {item.category} · {item.metal} · {item.pricePLN} zł
                               {item.model3dUrl ? ' · Model 3D' : ''}
                             </p>
@@ -862,15 +1002,15 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
                           <button
                             type="button"
                             onClick={() => startEditProduct(item)}
-                            className="inline-flex items-center gap-1 border border-[#E6E2D8] px-3 py-1.5 text-xs text-[#18181B] hover:border-[#18181B] cursor-pointer"
+                            className="inline-flex items-center gap-1 border border-white/15 bg-[#111113] px-3 py-1.5 text-xs text-[#FAF9F6] hover:border-[#C8A97E] transition-colors cursor-pointer"
                           >
-                            <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                            <Pencil className="h-3.5 w-3.5 text-[#C8A97E]" aria-hidden="true" />
                             Edytuj
                           </button>
                           <button
                             type="button"
                             onClick={() => handleDeleteProduct(item.id)}
-                            className="inline-flex items-center gap-1 border border-[#E6E2D8] px-3 py-1.5 text-xs text-[#57534E] hover:border-red-300 hover:text-red-700 cursor-pointer"
+                            className="inline-flex items-center gap-1 border border-white/12 px-3 py-1.5 text-xs text-[#A8A29E] hover:border-red-400/50 hover:text-red-300 transition-colors cursor-pointer"
                           >
                             <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                             Usuń
@@ -882,11 +1022,11 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
                 ) : (
                   <form onSubmit={handleSaveProduct} className="space-y-5">
                     <div>
-                      <label className="block text-xs font-medium text-[#18181B] mb-2">
+                      <label className={LABEL_CLASS}>
                         Zdjęcie biżuterii {catalogSubTab === 'add' ? '*' : '(kliknij, aby zmienić)'}
                       </label>
                       <div className="flex flex-col sm:flex-row items-start gap-4">
-                        <label className="flex h-36 w-full sm:w-48 cursor-pointer flex-col items-center justify-center border border-dashed border-[#8C6D3F] bg-white p-2 text-center hover:bg-[#F3F1EC]">
+                        <label className="flex h-36 w-full sm:w-48 cursor-pointer flex-col items-center justify-center border border-dashed border-[#C8A97E]/60 bg-[#18181B] p-2 text-center hover:bg-[#1E1E22] transition-colors">
                           {prodImageDataUrl || prodCurrentImage ? (
                             <img
                               src={
@@ -898,8 +1038,8 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
                             />
                           ) : (
                             <>
-                              <ImagePlus className="h-6 w-6 text-[#735830]" aria-hidden="true" />
-                              <span className="mt-2 text-xs text-[#57534E]">
+                              <ImagePlus className="h-6 w-6 text-[#C8A97E]" aria-hidden="true" />
+                              <span className="mt-2 text-xs text-[#C7C1B5]">
                                 Wybierz lub zrób zdjęcie
                               </span>
                             </>
@@ -921,48 +1061,44 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
                             className="sr-only"
                           />
                         </label>
-                        <p className="text-xs text-[#57534E] leading-relaxed">
+                        <p className="text-xs text-[#A8A29E] leading-relaxed">
                           Zdjęcie zostanie automatycznie przeskalowane i zoptymalizowane. Najlepszy
-                          efekt daje naturalne światło dzienne oraz jasne kamienne tło w kadrze 4:3.
+                          efekt daje naturalne lub miękkie światło studyjne w kadrze 4:3.
                         </p>
                       </div>
                     </div>
 
                     <div className="grid gap-4 sm:grid-cols-2">
                       <div>
-                        <label className="block text-xs font-medium text-[#18181B] mb-1.5">
-                          Nazwa wzoru *
-                        </label>
+                        <label className={LABEL_CLASS}>Nazwa wzoru *</label>
                         <input
                           type="text"
                           required
                           value={prodName}
                           onChange={(e) => setProdName(e.target.value)}
-                          className="h-11 w-full border border-[#E6E2D8] bg-white px-3 text-sm text-[#18181B]"
+                          className={INPUT_CLASS}
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-[#18181B] mb-1.5">
-                          Cena (PLN) *
-                        </label>
+                        <label className={LABEL_CLASS}>Cena (PLN) *</label>
                         <input
                           type="number"
                           min="1"
                           required
                           value={prodPrice}
                           onChange={(e) => setProdPrice(e.target.value)}
-                          className="h-11 w-full border border-[#E6E2D8] bg-white px-3 text-sm text-[#18181B] tabular-nums"
+                          className={`${INPUT_CLASS} tabular-nums`}
                         />
                       </div>
                       <div>
                         <div className="flex items-center justify-between gap-2 mb-1.5">
-                          <label className="block text-xs font-medium text-[#18181B]">
+                          <label className="block text-xs font-medium text-[#D4CFC5]">
                             Kategoria
                           </label>
                           <button
                             type="button"
                             onClick={() => setInlineCategoryOpen((prev) => !prev)}
-                            className="text-[11px] font-medium text-[#735830] hover:underline cursor-pointer"
+                            className="text-[11px] font-medium text-[#C8A97E] hover:underline cursor-pointer"
                           >
                             {inlineCategoryOpen ? 'Zamknij' : '+ Nowa kategoria'}
                           </button>
@@ -970,7 +1106,7 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
                         <select
                           value={prodCategory}
                           onChange={(e) => setProdCategory(e.target.value as ProductCategory)}
-                          className="h-11 w-full border border-[#E6E2D8] bg-white px-3 text-sm text-[#18181B]"
+                          className={INPUT_CLASS}
                         >
                           {availableCategories.map((cat) => (
                             <option key={cat} value={cat}>
@@ -991,13 +1127,13 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
                                 }
                               }}
                               placeholder="np. Kolczyki"
-                              className="h-9 flex-1 border border-[#E6E2D8] bg-[#FAF9F6] px-2.5 text-xs text-[#18181B] focus:border-[#735830] focus:outline-none"
+                              className={INPUT_COMPACT_CLASS}
                             />
                             <button
                               type="button"
                               disabled={saving}
                               onClick={() => handleAddCategory(inlineCategoryName, true)}
-                              className="border border-[#18181B] bg-[#18181B] px-3 text-xs font-medium text-white hover:bg-[#27272A] disabled:opacity-60 whitespace-nowrap cursor-pointer"
+                              className="bg-[#C8A97E] px-3 text-xs font-semibold text-[#111113] hover:bg-[#D8BC95] disabled:opacity-60 whitespace-nowrap cursor-pointer"
                             >
                               Dodaj
                             </button>
@@ -1005,13 +1141,11 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
                         )}
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-[#18181B] mb-1.5">
-                          Kruszec
-                        </label>
+                        <label className={LABEL_CLASS}>Kruszec</label>
                         <select
                           value={prodMetal}
                           onChange={(e) => setProdMetal(e.target.value as PreciousMetal)}
-                          className="h-11 w-full border border-[#E6E2D8] bg-white px-3 text-sm text-[#18181B]"
+                          className={INPUT_CLASS}
                         >
                           {PRECIOUS_METALS.filter((m) => m !== 'Wszystkie kruszce').map((m) => (
                             <option key={m} value={m}>
@@ -1021,13 +1155,11 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
                         </select>
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-[#18181B] mb-1.5">
-                          Kamień szlachetny
-                        </label>
+                        <label className={LABEL_CLASS}>Kamień szlachetny</label>
                         <select
                           value={prodGemstone}
                           onChange={(e) => setProdGemstone(e.target.value as GemstoneType)}
-                          className="h-11 w-full border border-[#E6E2D8] bg-white px-3 text-sm text-[#18181B]"
+                          className={INPUT_CLASS}
                         >
                           {GEMSTONE_TYPES.filter((g) => g !== 'Wszystkie kamienie').map((g) => (
                             <option key={g} value={g}>
@@ -1037,15 +1169,13 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
                         </select>
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-[#18181B] mb-1.5">
-                          Dostępność
-                        </label>
+                        <label className={LABEL_CLASS}>Dostępność</label>
                         <select
                           value={prodAvailability}
                           onChange={(e) =>
                             setProdAvailability(e.target.value as JewelryPiece['availability'])
                           }
-                          className="h-11 w-full border border-[#E6E2D8] bg-white px-3 text-sm text-[#18181B]"
+                          className={INPUT_CLASS}
                         >
                           <option value="Dostępny w pracowni">Dostępny w pracowni</option>
                           <option value="Pojedynczy egzemplarz">Pojedynczy egzemplarz</option>
@@ -1053,62 +1183,55 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
                         </select>
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-[#18181B] mb-1.5">
-                          Parametry kamienia
-                        </label>
+                        <label className={LABEL_CLASS}>Parametry kamienia</label>
                         <input
                           type="text"
                           value={prodSpecs}
                           onChange={(e) => setProdSpecs(e.target.value)}
-                          className="h-11 w-full border border-[#E6E2D8] bg-white px-3 text-sm text-[#18181B]"
+                          className={INPUT_CLASS}
                         />
                       </div>
                       <div className="grid grid-cols-2 gap-2">
                         <div>
-                          <label className="block text-xs font-medium text-[#18181B] mb-1.5">
-                            Masa
-                          </label>
+                          <label className={LABEL_CLASS}>Masa</label>
                           <input
                             type="text"
                             value={prodWeight}
                             onChange={(e) => setProdWeight(e.target.value)}
-                            className="h-11 w-full border border-[#E6E2D8] bg-white px-3 text-sm text-[#18181B]"
+                            className={INPUT_CLASS}
                           />
                         </div>
                         <div>
-                          <label className="block text-xs font-medium text-[#18181B] mb-1.5">
-                            Realizacja
-                          </label>
+                          <label className={LABEL_CLASS}>Realizacja</label>
                           <input
                             type="text"
                             value={prodLeadTime}
                             onChange={(e) => setProdLeadTime(e.target.value)}
-                            className="h-11 w-full border border-[#E6E2D8] bg-white px-3 text-sm text-[#18181B]"
+                            className={INPUT_CLASS}
                           />
                         </div>
                       </div>
                     </div>
 
                     <div>
-                      <label className="block text-xs font-medium text-[#18181B] mb-1.5">
-                        Opis wykonania
-                      </label>
+                      <label className={LABEL_CLASS}>Opis wykonania</label>
                       <textarea
                         rows={3}
                         value={prodNote}
                         onChange={(e) => setProdNote(e.target.value)}
-                        className="w-full border border-[#E6E2D8] bg-white p-3 text-sm text-[#18181B]"
+                        className={TEXTAREA_CLASS}
                       />
                     </div>
 
-                    <div className="border border-[#E6E2D8] bg-white p-4 space-y-2.5">
+                    <div className="border border-white/10 bg-[#18181B] p-4 space-y-2.5">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <label
                           htmlFor="prod-model-3d-input"
-                          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#18181B]"
+                          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#FAF9F6]"
                         >
-                          <Box className="h-3.5 w-3.5 text-[#735830]" aria-hidden="true" />
-                          Wizualizacja 3D — wklej kod &lt;iframe&gt; (np. iJewel3D) lub link https:// (opcjonalnie)
+                          <Box className="h-3.5 w-3.5 text-[#C8A97E]" aria-hidden="true" />
+                          Wizualizacja 3D — wklej kod &lt;iframe&gt; (np. iJewel3D) lub link https://
+                          (opcjonalnie)
                         </label>
                         {prodModel3dInput.trim() && (
                           <button
@@ -1117,7 +1240,7 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
                               setProdModel3dInput('');
                               setShow3dPreview(false);
                             }}
-                            className="text-[11px] text-[#57534E] hover:text-[#18181B] underline cursor-pointer"
+                            className="text-[11px] text-[#A8A29E] hover:text-[#FAF9F6] underline cursor-pointer"
                           >
                             Wyczyść pole 3D
                           </button>
@@ -1129,45 +1252,47 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
                         rows={3}
                         value={prodModel3dInput}
                         onChange={(e) => setProdModel3dInput(e.target.value)}
-                        placeholder={'<iframe title="model.glb" src="https://ijewel3d.com/drive/files/.../embedded?..." ...></iframe>'}
-                        className="w-full border border-[#E6E2D8] bg-[#FAF9F6] p-3 font-mono text-xs text-[#18181B] focus:border-[#735830] focus:outline-none"
+                        placeholder={
+                          '<iframe title="model.glb" src="https://ijewel3d.com/drive/files/.../embedded?..." ...></iframe>'
+                        }
+                        className="w-full border border-white/15 bg-[#111113] p-3 font-mono text-xs text-[#FAF9F6] placeholder:text-[#7F7A70] focus:border-[#C8A97E] focus:outline-none"
                       />
 
                       {(() => {
                         const raw = prodModel3dInput.trim();
                         if (!raw) {
                           return (
-                            <p className="text-[11px] text-[#57534E]">
-                              Możesz wkleić cały kod HTML skopiowany z iJewel3D — adres modelu zostanie
-                              bezpiecznie wyodrębniony i dopasowany do okna galerii.
+                            <p className="text-[11px] text-[#A8A29E]">
+                              Możesz wkleić cały kod HTML skopiowany z iJewel3D — adres modelu
+                              zostanie bezpiecznie wyodrębniony i dopasowany do okna galerii.
                             </p>
                           );
                         }
                         const previewUrl = extract3dEmbedUrl(raw);
                         if (!previewUrl) {
                           return (
-                            <p className="text-[11px] text-red-700">
-                              Nie wykryto prawidłowego adresu https://. Upewnij się, że wklejony kod zawiera
-                              atrybut src=&quot;https://...&quot;.
+                            <p className="text-[11px] text-red-300">
+                              Nie wykryto prawidłowego adresu https://. Upewnij się, że wklejony kod
+                              zawiera atrybut src=&quot;https://...&quot;.
                             </p>
                           );
                         }
                         return (
                           <div className="space-y-2.5">
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                              <p className="text-[11px] font-medium text-[#735830]">
+                              <p className="text-[11px] font-medium text-[#C8A97E]">
                                 Wykryto poprawny model 3D gotowy do wyświetlenia w galerii.
                               </p>
                               <button
                                 type="button"
                                 onClick={() => setShow3dPreview((prev) => !prev)}
-                                className="border border-[#E6E2D8] bg-[#FAF9F6] px-2.5 py-1 text-[11px] font-medium text-[#18181B] hover:border-[#18181B] cursor-pointer"
+                                className="border border-white/15 bg-[#111113] px-2.5 py-1 text-[11px] font-medium text-[#FAF9F6] hover:border-[#C8A97E] cursor-pointer"
                               >
                                 {show3dPreview ? 'Ukryj podgląd 3D' : 'Pokaż podgląd 3D'}
                               </button>
                             </div>
                             {show3dPreview && (
-                              <div className="aspect-[16/9] w-full overflow-hidden border border-[#E6E2D8] bg-[#F3F1EC]">
+                              <div className="aspect-[16/9] w-full overflow-hidden border border-white/10 bg-[#0B0B0D]">
                                 <iframe
                                   src={previewUrl}
                                   title="Podgląd modelu 3D w panelu właściciela"
@@ -1184,12 +1309,12 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
                     </div>
 
                     {catalogSubTab === 'add' && (
-                      <label className="flex items-center gap-2.5 text-xs text-[#18181B] cursor-pointer">
+                      <label className="flex items-center gap-2.5 text-xs text-[#D4CFC5] cursor-pointer">
                         <input
                           type="checkbox"
                           checked={sendPushOnNew}
                           onChange={(e) => setSendPushOnNew(e.target.checked)}
-                          className="h-4 w-4 accent-[#18181B]"
+                          className="h-4 w-4 accent-[#C8A97E]"
                         />
                         <span>Wyślij powiadomienie push o tej nowości do subskrybentów</span>
                       </label>
@@ -1202,15 +1327,11 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
                           resetProductForm();
                           setCatalogSubTab('list');
                         }}
-                        className="border border-[#E6E2D8] bg-white px-5 py-2.5 text-xs font-medium text-[#57534E] cursor-pointer"
+                        className="border border-white/15 bg-[#18181B] px-5 py-2.5 text-xs font-medium text-[#C7C1B5] hover:text-[#FAF9F6] cursor-pointer"
                       >
                         Anuluj
                       </button>
-                      <button
-                        type="submit"
-                        disabled={saving}
-                        className="inline-flex items-center gap-2 bg-[#18181B] px-6 py-2.5 text-xs font-medium text-white hover:bg-[#27272A] disabled:opacity-60 cursor-pointer"
-                      >
+                      <button type="submit" disabled={saving} className={PRIMARY_BTN_CLASS}>
                         <Save className="h-3.5 w-3.5" aria-hidden="true" />
                         {saving
                           ? 'Zapisywanie...'
@@ -1224,24 +1345,859 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
               </div>
             )}
 
-            {/* TAB 2: CENNIK */}
+            {/* TAB 2: STRONA GŁÓWNA I USŁUGI */}
+            {activeTab === 'strona-glowna' && (
+              <div className="mt-6 space-y-6">
+                {/* Hero Banner */}
+                <div className={SECTION_CARD_CLASS}>
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3">
+                    <div className="flex items-center gap-3.5">
+                      <img
+                        src={heroImageUpload || resolveMediaUrl(draftContent.heroContent.image)}
+                        alt="Podgląd grafiki głównej"
+                        className="h-14 w-14 object-contain bg-[#0A0A0B] border border-[#C8A97E]/35 shrink-0"
+                      />
+                      <div>
+                        <h3 className="text-lg font-medium text-[#FAF9F6]">
+                          Baner główny (Hero)
+                        </h3>
+                        <p className="text-xs text-[#A8A29E] mt-0.5">
+                          Pierwsza sekcja na górze strony z głównym logo lub zdjęciem, nagłówkiem i
+                          podpisami.
+                        </p>
+                      </div>
+                    </div>
+                    <label className="inline-flex h-9 cursor-pointer items-center gap-2 border border-white/15 bg-[#111113] px-3 text-xs font-medium text-[#FAF9F6] hover:border-[#C8A97E] transition-colors">
+                      <ImagePlus className="h-4 w-4 text-[#C8A97E]" aria-hidden="true" />
+                      <span>
+                        {heroImageUpload
+                          ? 'Wybrano nową grafikę / SVG'
+                          : 'Wgraj logo SVG / zdjęcie Hero'}
+                      </span>
+                      <input
+                        type="file"
+                        accept="image/*,.svg,image/svg+xml"
+                        onChange={async (e) => {
+                          const f = e.target.files?.[0];
+                          if (!f) return;
+                          try {
+                            setHeroImageUpload(await readImageOrLosslessSvg(f));
+                          } catch (err) {
+                            setErrorMsg(
+                              err instanceof Error ? err.message : 'Błąd odczytu pliku graficznego.'
+                            );
+                          }
+                        }}
+                        className="sr-only"
+                      />
+                    </label>
+                  </div>
+                  <p className="text-[11px] text-[#A8A29E]">
+                    Obsługiwane formaty: bezstratny wektor <strong className="text-[#FAF9F6]">.svg</strong>{' '}
+                    (bez kompresji i utraty jakości) oraz obrazy JPG, PNG i WebP.
+                  </p>
+
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div>
+                      <label className={LABEL_CLASS}>Nadtytuł (kicker)</label>
+                      <input
+                        type="text"
+                        value={draftContent.heroContent.kicker}
+                        onChange={(e) =>
+                          setDraftContent((prev) => ({
+                            ...prev,
+                            heroContent: { ...prev.heroContent, kicker: e.target.value },
+                          }))
+                        }
+                        className={INPUT_CLASS}
+                      />
+                    </div>
+                    <div>
+                      <label className={LABEL_CLASS}>Główny tytuł (H1)</label>
+                      <input
+                        type="text"
+                        value={draftContent.heroContent.headline}
+                        onChange={(e) =>
+                          setDraftContent((prev) => ({
+                            ...prev,
+                            heroContent: { ...prev.heroContent, headline: e.target.value },
+                          }))
+                        }
+                        className={INPUT_CLASS}
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className={LABEL_CLASS}>Podtytuł / opis pod tytułem</label>
+                    <textarea
+                      rows={2}
+                      value={draftContent.heroContent.subheadline}
+                      onChange={(e) =>
+                        setDraftContent((prev) => ({
+                          ...prev,
+                          heroContent: { ...prev.heroContent, subheadline: e.target.value },
+                        }))
+                      }
+                      className={TEXTAREA_CLASS}
+                    />
+                  </div>
+
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div>
+                      <label className={LABEL_CLASS}>Podpis pod zdjęciem (lewa strona)</label>
+                      <input
+                        type="text"
+                        value={draftContent.heroContent.captionLeft ?? ''}
+                        onChange={(e) =>
+                          setDraftContent((prev) => ({
+                            ...prev,
+                            heroContent: { ...prev.heroContent, captionLeft: e.target.value },
+                          }))
+                        }
+                        placeholder="np. Autorskie złotnictwo · Złoto 585 i Platyna 950"
+                        className={INPUT_CLASS}
+                      />
+                    </div>
+                    <div>
+                      <label className={LABEL_CLASS}>Podpis pod zdjęciem (prawa strona)</label>
+                      <input
+                        type="text"
+                        value={draftContent.heroContent.captionRight ?? ''}
+                        onChange={(e) =>
+                          setDraftContent((prev) => ({
+                            ...prev,
+                            heroContent: { ...prev.heroContent, captionRight: e.target.value },
+                          }))
+                        }
+                        placeholder="np. Warszawa Mokotów · Pawilon 7"
+                        className={INPUT_CLASS}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Offered Services Strip under Hero */}
+                <div className={SECTION_CARD_CLASS}>
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3">
+                    <div>
+                      <h3 className="text-lg font-medium text-[#FAF9F6]">
+                        Usługi, jakie oferujemy (pasek pod Hero)
+                      </h3>
+                      <p className="text-xs text-[#A8A29E] mt-0.5">
+                        Kafelki usług wyświetlane bezpośrednio pod banerem głównym. Możesz dowolnie
+                        zmieniać treść, dodawać lub usuwać usługi.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={addHomeService}
+                      className={SECONDARY_BTN_CLASS}
+                    >
+                      <Plus className="h-3.5 w-3.5 text-[#C8A97E]" aria-hidden="true" />
+                      Dodaj usługę
+                    </button>
+                  </div>
+
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    {draftContent.homeServices.map((item, idx) => (
+                      <div
+                        key={idx}
+                        className="border border-white/10 bg-[#111113] p-3.5 space-y-2.5"
+                      >
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="text"
+                            value={item.index}
+                            onChange={(e) => updateHomeService(idx, 'index', e.target.value)}
+                            aria-label="Numer usługi"
+                            className="h-9 w-14 border border-white/15 bg-[#18181B] px-2 text-center text-xs font-medium text-[#C8A97E] focus:border-[#C8A97E] focus:outline-none tabular-nums"
+                          />
+                          <input
+                            type="text"
+                            value={item.title}
+                            onChange={(e) => updateHomeService(idx, 'title', e.target.value)}
+                            placeholder="Nazwa usługi"
+                            className="h-9 flex-1 border border-white/15 bg-[#18181B] px-2.5 text-xs font-medium text-[#FAF9F6] focus:border-[#C8A97E] focus:outline-none"
+                          />
+                          <button
+                            type="button"
+                            disabled={draftContent.homeServices.length <= 1}
+                            onClick={() => removeHomeService(idx)}
+                            aria-label="Usuń usługę"
+                            className="p-2 text-[#A8A29E] hover:text-red-300 disabled:opacity-30 cursor-pointer"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                        <textarea
+                          rows={2}
+                          value={item.description}
+                          onChange={(e) => updateHomeService(idx, 'description', e.target.value)}
+                          placeholder="Opis usługi..."
+                          className="w-full border border-white/15 bg-[#18181B] p-2.5 text-xs text-[#D4CFC5] focus:border-[#C8A97E] focus:outline-none"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Gallery Section Header */}
+                <div className={SECTION_CARD_CLASS}>
+                  <div className="border-b border-white/10 pb-3">
+                    <h3 className="text-lg font-medium text-[#FAF9F6]">
+                      Nagłówek sekcji Galerii
+                    </h3>
+                  </div>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div>
+                      <label className={LABEL_CLASS}>Nadtytuł (kicker)</label>
+                      <input
+                        type="text"
+                        value={draftContent.gallerySection.kicker}
+                        onChange={(e) =>
+                          setDraftContent((prev) => ({
+                            ...prev,
+                            gallerySection: { ...prev.gallerySection, kicker: e.target.value },
+                          }))
+                        }
+                        className={INPUT_CLASS}
+                      />
+                    </div>
+                    <div>
+                      <label className={LABEL_CLASS}>Tytuł galerii</label>
+                      <input
+                        type="text"
+                        value={draftContent.gallerySection.headline}
+                        onChange={(e) =>
+                          setDraftContent((prev) => ({
+                            ...prev,
+                            gallerySection: { ...prev.gallerySection, headline: e.target.value },
+                          }))
+                        }
+                        className={INPUT_CLASS}
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className={LABEL_CLASS}>Opis pod tytułem galerii</label>
+                    <textarea
+                      rows={2}
+                      value={draftContent.gallerySection.description}
+                      onChange={(e) =>
+                        setDraftContent((prev) => ({
+                          ...prev,
+                          gallerySection: { ...prev.gallerySection, description: e.target.value },
+                        }))
+                      }
+                      className={TEXTAREA_CLASS}
+                    />
+                  </div>
+                </div>
+
+                {/* 3D & Craft Process Section */}
+                <div className={SECTION_CARD_CLASS}>
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3">
+                    <div>
+                      <h3 className="text-lg font-medium text-[#FAF9F6]">
+                        Sekcja procesu 3D i rzemiosła
+                      </h3>
+                      <p className="text-xs text-[#A8A29E] mt-0.5">
+                        Sekcja pod galerią opisująca etapy tworzenia biżuterii od projektu 3D po
+                        wykończenie.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={addProcessStep}
+                      className={SECONDARY_BTN_CLASS}
+                    >
+                      <Plus className="h-3.5 w-3.5 text-[#C8A97E]" aria-hidden="true" />
+                      Dodaj etap
+                    </button>
+                  </div>
+
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div>
+                      <label className={LABEL_CLASS}>Nadtytuł (kicker)</label>
+                      <input
+                        type="text"
+                        value={draftContent.processSection.kicker}
+                        onChange={(e) =>
+                          setDraftContent((prev) => ({
+                            ...prev,
+                            processSection: { ...prev.processSection, kicker: e.target.value },
+                          }))
+                        }
+                        className={INPUT_CLASS}
+                      />
+                    </div>
+                    <div>
+                      <label className={LABEL_CLASS}>Tytuł sekcji procesu</label>
+                      <input
+                        type="text"
+                        value={draftContent.processSection.headline}
+                        onChange={(e) =>
+                          setDraftContent((prev) => ({
+                            ...prev,
+                            processSection: { ...prev.processSection, headline: e.target.value },
+                          }))
+                        }
+                        className={INPUT_CLASS}
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className={LABEL_CLASS}>Opis wprowadzający</label>
+                    <textarea
+                      rows={2}
+                      value={draftContent.processSection.description}
+                      onChange={(e) =>
+                        setDraftContent((prev) => ({
+                          ...prev,
+                          processSection: { ...prev.processSection, description: e.target.value },
+                        }))
+                      }
+                      className={TEXTAREA_CLASS}
+                    />
+                  </div>
+
+                  <div className="grid gap-4 sm:grid-cols-2 pt-2">
+                    {draftContent.processSection.steps.map((step, idx) => (
+                      <div
+                        key={idx}
+                        className="border border-white/10 bg-[#111113] p-3.5 space-y-2.5"
+                      >
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="text"
+                            value={step.step}
+                            onChange={(e) => updateProcessStep(idx, 'step', e.target.value)}
+                            aria-label="Numer etapu"
+                            className="h-9 w-14 border border-white/15 bg-[#18181B] px-2 text-center text-xs font-medium text-[#C8A97E] focus:border-[#C8A97E] focus:outline-none tabular-nums"
+                          />
+                          <input
+                            type="text"
+                            value={step.title}
+                            onChange={(e) => updateProcessStep(idx, 'title', e.target.value)}
+                            placeholder="Nazwa etapu"
+                            className="h-9 flex-1 border border-white/15 bg-[#18181B] px-2.5 text-xs font-medium text-[#FAF9F6] focus:border-[#C8A97E] focus:outline-none"
+                          />
+                          <button
+                            type="button"
+                            disabled={draftContent.processSection.steps.length <= 1}
+                            onClick={() => removeProcessStep(idx)}
+                            aria-label="Usuń etap"
+                            className="p-2 text-[#A8A29E] hover:text-red-300 disabled:opacity-30 cursor-pointer"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                        <textarea
+                          rows={2}
+                          value={step.description}
+                          onChange={(e) => updateProcessStep(idx, 'description', e.target.value)}
+                          className="w-full border border-white/15 bg-[#18181B] p-2.5 text-xs text-[#D4CFC5] focus:border-[#C8A97E] focus:outline-none"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Push Section Texts */}
+                <div className={SECTION_CARD_CLASS}>
+                  <div className="border-b border-white/10 pb-3">
+                    <h3 className="text-lg font-medium text-[#FAF9F6]">
+                      Sekcja powiadomień o nowościach (na dole strony głównej)
+                    </h3>
+                  </div>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div>
+                      <label className={LABEL_CLASS}>Nadtytuł (kicker)</label>
+                      <input
+                        type="text"
+                        value={draftContent.pushSection.kicker}
+                        onChange={(e) =>
+                          setDraftContent((prev) => ({
+                            ...prev,
+                            pushSection: { ...prev.pushSection, kicker: e.target.value },
+                          }))
+                        }
+                        className={INPUT_CLASS}
+                      />
+                    </div>
+                    <div>
+                      <label className={LABEL_CLASS}>Nagłówek</label>
+                      <input
+                        type="text"
+                        value={draftContent.pushSection.headline}
+                        onChange={(e) =>
+                          setDraftContent((prev) => ({
+                            ...prev,
+                            pushSection: { ...prev.pushSection, headline: e.target.value },
+                          }))
+                        }
+                        className={INPUT_CLASS}
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className={LABEL_CLASS}>Opis</label>
+                    <textarea
+                      rows={2}
+                      value={draftContent.pushSection.description}
+                      onChange={(e) =>
+                        setDraftContent((prev) => ({
+                          ...prev,
+                          pushSection: { ...prev.pushSection, description: e.target.value },
+                        }))
+                      }
+                      className={TEXTAREA_CLASS}
+                    />
+                  </div>
+                </div>
+
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() =>
+                      saveSiteContent(
+                        {
+                          heroContent: draftContent.heroContent,
+                          homeServices: draftContent.homeServices,
+                          gallerySection: draftContent.gallerySection,
+                          processSection: draftContent.processSection,
+                          pushSection: draftContent.pushSection,
+                          heroImageDataUrl: heroImageUpload || undefined,
+                        },
+                        'Zapisano wszystkie zmiany na stronie głównej oraz w usługach.'
+                      )
+                    }
+                    className={PRIMARY_BTN_CLASS}
+                  >
+                    <Save className="h-3.5 w-3.5" aria-hidden="true" />
+                    {saving ? 'Zapisywanie...' : 'Zapisz całą stronę główną'}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* TAB: OPINIE */}
+            {activeTab === 'opinie' && (
+              <div className="mt-6 space-y-6">
+                {/* Manual Reviews List — Right at the top */}
+                <div className={SECTION_CARD_CLASS}>
+                  <div className="border-b border-white/10 pb-3 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h3 className="text-lg font-medium text-[#FAF9F6]">
+                        Opinie klientów ({draftContent.reviewsSection.reviews.length})
+                      </h3>
+                      <p className="mt-1 text-xs text-[#A39D92]">
+                        Dodawaj, edytuj lub usuwaj wybrane opinie klientów (np. z Google Maps).
+                        Wszystko działa w 100% za darmo i bez żadnych limitów.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setDraftContent((prev) => ({
+                          ...prev,
+                          reviewsSection: {
+                            ...prev.reviewsSection,
+                            reviews: [
+                              {
+                                id: `rev-${Date.now()}`,
+                                author: '',
+                                rating: 5,
+                                dateLabel: '',
+                                text: '',
+                                source: 'Opinia z Google Maps',
+                              },
+                              ...prev.reviewsSection.reviews,
+                            ],
+                          },
+                        }))
+                      }
+                      className={PRIMARY_BTN_CLASS}
+                    >
+                      <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Dodaj opinię ręcznie</span>
+                    </button>
+                  </div>
+
+                  {draftContent.reviewsSection.reviews.length === 0 ? (
+                    <p className="text-xs text-[#C7C1B5] border border-dashed border-white/15 p-5 leading-relaxed">
+                      Nie dodałeś jeszcze żadnej opinii. Kliknij złoty przycisk{' '}
+                      <strong className="text-[#FAF9F6]">„Dodaj opinię ręcznie”</strong> powyżej,
+                      wklej treść opinii z Google Maps, a następnie kliknij{' '}
+                      <strong className="text-[#FAF9F6]">„Zapisz zakładkę Opinie”</strong>.
+                    </p>
+                  ) : (
+                    <div className="space-y-4">
+                      {draftContent.reviewsSection.reviews.map((rev, idx) => (
+                        <div
+                          key={rev.id}
+                          className="border border-white/10 bg-[#111113] p-4 space-y-3"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-medium text-[#C8A97E]">
+                              Opinia #{idx + 1}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setDraftContent((prev) => ({
+                                  ...prev,
+                                  reviewsSection: {
+                                    ...prev.reviewsSection,
+                                    reviews: prev.reviewsSection.reviews.filter(
+                                      (_, i) => i !== idx
+                                    ),
+                                  },
+                                }))
+                              }
+                              className="inline-flex items-center gap-1 text-xs text-red-400 hover:text-red-300 cursor-pointer"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                              <span>Usuń</span>
+                            </button>
+                          </div>
+                          <div className="grid gap-3 sm:grid-cols-4">
+                            <div className="sm:col-span-2">
+                              <label className={LABEL_CLASS}>Imię / autor opinii</label>
+                              <input
+                                type="text"
+                                value={rev.author}
+                                onChange={(e) =>
+                                  setDraftContent((prev) => {
+                                    const next = [...prev.reviewsSection.reviews];
+                                    next[idx] = { ...next[idx], author: e.target.value };
+                                    return {
+                                      ...prev,
+                                      reviewsSection: { ...prev.reviewsSection, reviews: next },
+                                    };
+                                  })
+                                }
+                                placeholder="np. Anna Kowalska"
+                                className={INPUT_COMPACT_CLASS}
+                              />
+                            </div>
+                            <div>
+                              <label className={LABEL_CLASS}>Ocena (1–5)</label>
+                              <select
+                                value={rev.rating}
+                                onChange={(e) =>
+                                  setDraftContent((prev) => {
+                                    const next = [...prev.reviewsSection.reviews];
+                                    next[idx] = {
+                                      ...next[idx],
+                                      rating: Number(e.target.value) || 5,
+                                    };
+                                    return {
+                                      ...prev,
+                                      reviewsSection: { ...prev.reviewsSection, reviews: next },
+                                    };
+                                  })
+                                }
+                                className={INPUT_COMPACT_CLASS}
+                              >
+                                {[5, 4, 3, 2, 1].map((n) => (
+                                  <option key={n} value={n}>
+                                    {n} / 5 ★
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+                            <div>
+                              <label className={LABEL_CLASS}>Data / okres</label>
+                              <input
+                                type="text"
+                                value={rev.dateLabel}
+                                onChange={(e) =>
+                                  setDraftContent((prev) => {
+                                    const next = [...prev.reviewsSection.reviews];
+                                    next[idx] = { ...next[idx], dateLabel: e.target.value };
+                                    return {
+                                      ...prev,
+                                      reviewsSection: { ...prev.reviewsSection, reviews: next },
+                                    };
+                                  })
+                                }
+                                placeholder="np. 2 mies. temu"
+                                className={INPUT_COMPACT_CLASS}
+                              />
+                            </div>
+                          </div>
+                          <div>
+                            <label className={LABEL_CLASS}>Treść opinii</label>
+                            <textarea
+                              rows={3}
+                              value={rev.text}
+                              onChange={(e) =>
+                                setDraftContent((prev) => {
+                                  const next = [...prev.reviewsSection.reviews];
+                                  next[idx] = { ...next[idx], text: e.target.value };
+                                  return {
+                                    ...prev,
+                                    reviewsSection: { ...prev.reviewsSection, reviews: next },
+                                  };
+                                })
+                              }
+                              placeholder="Wklej treść opinii klienta..."
+                              className={TEXTAREA_CLASS}
+                            />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Rating Summary & Headers */}
+                <div className={SECTION_CARD_CLASS}>
+                  <h3 className="text-lg font-medium text-[#FAF9F6] border-b border-white/10 pb-3">
+                    Średnia ocena i nagłówki zakładki „Opinie”
+                  </h3>
+                  <div className="grid gap-4 sm:grid-cols-3">
+                    <div>
+                      <label className={LABEL_CLASS}>Średnia ocena (opcjonalnie)</label>
+                      <input
+                        type="text"
+                        value={draftContent.reviewsSection.ratingValue ?? ''}
+                        onChange={(e) =>
+                          setDraftContent((prev) => ({
+                            ...prev,
+                            reviewsSection: { ...prev.reviewsSection, ratingValue: e.target.value },
+                          }))
+                        }
+                        placeholder="np. 4,9"
+                        className={INPUT_CLASS}
+                      />
+                    </div>
+                    <div>
+                      <label className={LABEL_CLASS}>Liczba opinii (opcjonalnie)</label>
+                      <input
+                        type="text"
+                        value={draftContent.reviewsSection.reviewsCountLabel ?? ''}
+                        onChange={(e) =>
+                          setDraftContent((prev) => ({
+                            ...prev,
+                            reviewsSection: {
+                              ...prev.reviewsSection,
+                              reviewsCountLabel: e.target.value,
+                            },
+                          }))
+                        }
+                        placeholder="np. 151 opinii"
+                        className={INPUT_CLASS}
+                      />
+                    </div>
+                    <div>
+                      <label className={LABEL_CLASS}>Link „Dodaj opinię” (opcjonalnie)</label>
+                      <input
+                        type="url"
+                        value={draftContent.reviewsSection.writeReviewUrl ?? ''}
+                        onChange={(e) =>
+                          setDraftContent((prev) => ({
+                            ...prev,
+                            reviewsSection: {
+                              ...prev.reviewsSection,
+                              writeReviewUrl: e.target.value,
+                            },
+                          }))
+                        }
+                        placeholder="Domyślnie link z zakładki Kontakt"
+                        className={INPUT_CLASS}
+                      />
+                    </div>
+                  </div>
+                  <div className="grid gap-4 sm:grid-cols-2 pt-2 border-t border-white/10">
+                    <div>
+                      <label className={LABEL_CLASS}>Nadtytuł (kicker)</label>
+                      <input
+                        type="text"
+                        value={draftContent.reviewsSection.kicker}
+                        onChange={(e) =>
+                          setDraftContent((prev) => ({
+                            ...prev,
+                            reviewsSection: { ...prev.reviewsSection, kicker: e.target.value },
+                          }))
+                        }
+                        className={INPUT_CLASS}
+                      />
+                    </div>
+                    <div>
+                      <label className={LABEL_CLASS}>Nagłówek</label>
+                      <input
+                        type="text"
+                        value={draftContent.reviewsSection.headline}
+                        onChange={(e) =>
+                          setDraftContent((prev) => ({
+                            ...prev,
+                            reviewsSection: { ...prev.reviewsSection, headline: e.target.value },
+                          }))
+                        }
+                        className={INPUT_CLASS}
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className={LABEL_CLASS}>Opis</label>
+                    <textarea
+                      rows={2}
+                      value={draftContent.reviewsSection.description}
+                      onChange={(e) =>
+                        setDraftContent((prev) => ({
+                          ...prev,
+                          reviewsSection: { ...prev.reviewsSection, description: e.target.value },
+                        }))
+                      }
+                      className={TEXTAREA_CLASS}
+                    />
+                  </div>
+                </div>
+
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() =>
+                      saveSiteContent(
+                        { reviewsSection: draftContent.reviewsSection },
+                        'Zapisano zakładkę Opinie i wszystkie dodane recenzje.'
+                      )
+                    }
+                    className={PRIMARY_BTN_CLASS}
+                  >
+                    <Save className="h-3.5 w-3.5" aria-hidden="true" />
+                    {saving ? 'Zapisywanie...' : 'Zapisz zakładkę Opinie'}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* TAB 3: CENNIK */}
             {activeTab === 'cennik' && (
-              <div className="mt-6 space-y-8">
+              <div className="mt-6 space-y-6">
+                <div className={SECTION_CARD_CLASS}>
+                  <h3 className="text-lg font-medium text-[#FAF9F6] border-b border-white/10 pb-3">
+                    Nagłówki i baner konsultacji w zakładce „Cennik”
+                  </h3>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div>
+                      <label className={LABEL_CLASS}>Nadtytuł strony cennika</label>
+                      <input
+                        type="text"
+                        value={draftContent.pricingSection.kicker}
+                        onChange={(e) =>
+                          setDraftContent((prev) => ({
+                            ...prev,
+                            pricingSection: { ...prev.pricingSection, kicker: e.target.value },
+                          }))
+                        }
+                        className={INPUT_CLASS}
+                      />
+                    </div>
+                    <div>
+                      <label className={LABEL_CLASS}>Główny tytuł cennika</label>
+                      <input
+                        type="text"
+                        value={draftContent.pricingSection.headline}
+                        onChange={(e) =>
+                          setDraftContent((prev) => ({
+                            ...prev,
+                            pricingSection: { ...prev.pricingSection, headline: e.target.value },
+                          }))
+                        }
+                        className={INPUT_CLASS}
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className={LABEL_CLASS}>Opis wprowadzający cennika</label>
+                    <textarea
+                      rows={2}
+                      value={draftContent.pricingSection.description}
+                      onChange={(e) =>
+                        setDraftContent((prev) => ({
+                          ...prev,
+                          pricingSection: { ...prev.pricingSection, description: e.target.value },
+                        }))
+                      }
+                      className={TEXTAREA_CLASS}
+                    />
+                  </div>
+                  <div className="grid gap-4 sm:grid-cols-2 pt-2 border-t border-white/10">
+                    <div>
+                      <label className={LABEL_CLASS}>Nadtytuł dolnego banera konsultacji</label>
+                      <input
+                        type="text"
+                        value={draftContent.pricingSection.consultKicker}
+                        onChange={(e) =>
+                          setDraftContent((prev) => ({
+                            ...prev,
+                            pricingSection: {
+                              ...prev.pricingSection,
+                              consultKicker: e.target.value,
+                            },
+                          }))
+                        }
+                        className={INPUT_CLASS}
+                      />
+                    </div>
+                    <div>
+                      <label className={LABEL_CLASS}>Tytuł dolnego banera konsultacji</label>
+                      <input
+                        type="text"
+                        value={draftContent.pricingSection.consultHeadline}
+                        onChange={(e) =>
+                          setDraftContent((prev) => ({
+                            ...prev,
+                            pricingSection: {
+                              ...prev.pricingSection,
+                              consultHeadline: e.target.value,
+                            },
+                          }))
+                        }
+                        className={INPUT_CLASS}
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className={LABEL_CLASS}>Opis dolnego banera konsultacji</label>
+                    <textarea
+                      rows={2}
+                      value={draftContent.pricingSection.consultDescription}
+                      onChange={(e) =>
+                        setDraftContent((prev) => ({
+                          ...prev,
+                          pricingSection: {
+                            ...prev.pricingSection,
+                            consultDescription: e.target.value,
+                          },
+                        }))
+                      }
+                      className={TEXTAREA_CLASS}
+                    />
+                  </div>
+                </div>
+
                 {(
                   [
                     { key: 'servicePrices', title: 'Naprawy i serwis złotniczy' },
                     { key: 'bespokePrices', title: 'Realizacje indywidualne' },
                   ] as const
                 ).map((section) => (
-                  <div key={section.key} className="border border-[#E6E2D8] bg-white p-5">
-                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E6E2D8] pb-3">
-                      <h3 className="text-lg font-medium text-[#18181B]">{section.title}</h3>
+                  <div key={section.key} className="border border-white/10 bg-[#18181B] p-5">
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3">
+                      <h3 className="text-lg font-medium text-[#FAF9F6]">{section.title}</h3>
                       <button
                         type="button"
                         onClick={() => addPriceRow(section.key)}
-                        className="inline-flex items-center gap-1 border border-[#18181B] px-3 py-1.5 text-xs font-medium text-[#18181B] hover:bg-[#18181B] hover:text-white cursor-pointer"
+                        className={SECONDARY_BTN_CLASS}
                       >
-                        <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                        <Plus className="h-3.5 w-3.5 text-[#C8A97E]" aria-hidden="true" />
                         Dodaj pozycję
                       </button>
                     </div>
@@ -1250,50 +2206,50 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
                       {draftContent[section.key].map((row, idx) => (
                         <div
                           key={idx}
-                          className="grid gap-2.5 border-b border-[#E6E2D8] pb-4 last:border-b-0 last:pb-0 sm:grid-cols-12 sm:items-center"
+                          className="grid gap-2.5 border-b border-white/10 pb-4 last:border-b-0 last:pb-0 sm:grid-cols-12 sm:items-center"
                         >
                           <div className="sm:col-span-4">
-                            <label className="block text-[11px] text-[#57534E] mb-1">Usługa</label>
+                            <label className="block text-[11px] text-[#A8A29E] mb-1">Usługa</label>
                             <input
                               type="text"
                               value={row.service}
                               onChange={(e) =>
                                 updatePriceRow(section.key, idx, 'service', e.target.value)
                               }
-                              className="h-10 w-full border border-[#E6E2D8] bg-[#FAF9F6] px-2.5 text-xs text-[#18181B]"
+                              className={INPUT_COMPACT_CLASS}
                             />
                           </div>
                           <div className="sm:col-span-4">
-                            <label className="block text-[11px] text-[#57534E] mb-1">Opis</label>
+                            <label className="block text-[11px] text-[#A8A29E] mb-1">Opis</label>
                             <input
                               type="text"
                               value={row.details}
                               onChange={(e) =>
                                 updatePriceRow(section.key, idx, 'details', e.target.value)
                               }
-                              className="h-10 w-full border border-[#E6E2D8] bg-[#FAF9F6] px-2.5 text-xs text-[#18181B]"
+                              className={INPUT_COMPACT_CLASS}
                             />
                           </div>
                           <div className="sm:col-span-2">
-                            <label className="block text-[11px] text-[#57534E] mb-1">Cena</label>
+                            <label className="block text-[11px] text-[#A8A29E] mb-1">Cena</label>
                             <input
                               type="text"
                               value={row.price}
                               onChange={(e) =>
                                 updatePriceRow(section.key, idx, 'price', e.target.value)
                               }
-                              className="h-10 w-full border border-[#E6E2D8] bg-[#FAF9F6] px-2.5 text-xs font-medium text-[#18181B] tabular-nums"
+                              className={`${INPUT_COMPACT_CLASS} font-medium text-[#C8A97E] tabular-nums`}
                             />
                           </div>
                           <div className="sm:col-span-1">
-                            <label className="block text-[11px] text-[#57534E] mb-1">Czas</label>
+                            <label className="block text-[11px] text-[#A8A29E] mb-1">Czas</label>
                             <input
                               type="text"
                               value={row.turnaround}
                               onChange={(e) =>
                                 updatePriceRow(section.key, idx, 'turnaround', e.target.value)
                               }
-                              className="h-10 w-full border border-[#E6E2D8] bg-[#FAF9F6] px-2 text-xs text-[#18181B] tabular-nums"
+                              className={`${INPUT_COMPACT_CLASS} px-2 tabular-nums`}
                             />
                           </div>
                           <div className="sm:col-span-1 flex sm:justify-end sm:pt-4">
@@ -1301,7 +2257,7 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
                               type="button"
                               onClick={() => removePriceRow(section.key, idx)}
                               aria-label="Usuń pozycję"
-                              className="p-2 text-[#57534E] hover:text-red-700 cursor-pointer"
+                              className="p-2 text-[#A8A29E] hover:text-red-300 cursor-pointer"
                             >
                               <Trash2 className="h-4 w-4" />
                             </button>
@@ -1319,13 +2275,14 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
                     onClick={() =>
                       saveSiteContent(
                         {
+                          pricingSection: draftContent.pricingSection,
                           servicePrices: draftContent.servicePrices,
                           bespokePrices: draftContent.bespokePrices,
                         },
-                        'Zapisano nowy cennik na stronie.'
+                        'Zapisano nowy cennik oraz opisy sekcji Cennik.'
                       )
                     }
-                    className="inline-flex items-center gap-2 bg-[#18181B] px-6 py-3 text-xs font-medium text-white hover:bg-[#27272A] disabled:opacity-60 cursor-pointer"
+                    className={PRIMARY_BTN_CLASS}
                   >
                     <Save className="h-3.5 w-3.5" aria-hidden="true" />
                     {saving ? 'Zapisywanie...' : 'Zapisz cały cennik'}
@@ -1334,88 +2291,16 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
               </div>
             )}
 
-            {/* TAB 3: O PRACOWNI I HERO */}
+            {/* TAB 4: O PRACOWNI */}
             {activeTab === 'o-pracowni' && (
               <div className="mt-6 space-y-6">
-                <div className="border border-[#E6E2D8] bg-white p-5 space-y-4">
-                  <h3 className="text-lg font-medium text-[#18181B]">Baner główny (Galeria)</h3>
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <div>
-                      <label className="block text-xs font-medium text-[#18181B] mb-1">
-                        Nagłówek pomocniczy
-                      </label>
-                      <input
-                        type="text"
-                        value={draftContent.heroContent.kicker}
-                        onChange={(e) =>
-                          setDraftContent((prev) => ({
-                            ...prev,
-                            heroContent: { ...prev.heroContent, kicker: e.target.value },
-                          }))
-                        }
-                        className="h-10 w-full border border-[#E6E2D8] bg-[#FAF9F6] px-3 text-sm"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium text-[#18181B] mb-1">
-                        Zdjęcie główne (Hero 16:9)
-                      </label>
-                      <label className="inline-flex h-10 cursor-pointer items-center gap-2 border border-[#E6E2D8] bg-[#FAF9F6] px-3 text-xs font-medium text-[#18181B] hover:border-[#18181B]">
-                        <ImagePlus className="h-4 w-4 text-[#735830]" aria-hidden="true" />
-                        <span>
-                          {heroImageUpload ? 'Wybrano nowe zdjęcie' : 'Wgraj nowe zdjęcie Hero'}
-                        </span>
-                        <input
-                          type="file"
-                          accept="image/*"
-                          onChange={async (e) => {
-                            const f = e.target.files?.[0];
-                            if (f) setHeroImageUpload(await compressImageFile(f));
-                          }}
-                          className="sr-only"
-                        />
-                      </label>
-                    </div>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium text-[#18181B] mb-1">
-                      Główny tytuł
-                    </label>
-                    <input
-                      type="text"
-                      value={draftContent.heroContent.headline}
-                      onChange={(e) =>
-                        setDraftContent((prev) => ({
-                          ...prev,
-                          heroContent: { ...prev.heroContent, headline: e.target.value },
-                        }))
-                      }
-                      className="h-10 w-full border border-[#E6E2D8] bg-[#FAF9F6] px-3 text-sm"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium text-[#18181B] mb-1">
-                      Podtytuł
-                    </label>
-                    <textarea
-                      rows={2}
-                      value={draftContent.heroContent.subheadline}
-                      onChange={(e) =>
-                        setDraftContent((prev) => ({
-                          ...prev,
-                          heroContent: { ...prev.heroContent, subheadline: e.target.value },
-                        }))
-                      }
-                      className="w-full border border-[#E6E2D8] bg-[#FAF9F6] p-3 text-sm"
-                    />
-                  </div>
-                </div>
-
-                <div className="border border-[#E6E2D8] bg-white p-5 space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <h3 className="text-lg font-medium text-[#18181B]">Zakładka „O pracowni”</h3>
-                    <label className="inline-flex h-9 cursor-pointer items-center gap-2 border border-[#E6E2D8] bg-[#FAF9F6] px-3 text-xs font-medium text-[#18181B] hover:border-[#18181B]">
-                      <ImagePlus className="h-4 w-4 text-[#735830]" aria-hidden="true" />
+                <div className={SECTION_CARD_CLASS}>
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3">
+                    <h3 className="text-lg font-medium text-[#FAF9F6]">
+                      Wstęp i zdjęcie warsztatu
+                    </h3>
+                    <label className="inline-flex h-9 cursor-pointer items-center gap-2 border border-white/15 bg-[#111113] px-3 text-xs font-medium text-[#FAF9F6] hover:border-[#C8A97E] transition-colors">
+                      <ImagePlus className="h-4 w-4 text-[#C8A97E]" aria-hidden="true" />
                       <span>
                         {aboutImageUpload ? 'Wybrano nowe zdjęcie' : 'Zmień zdjęcie warsztatu'}
                       </span>
@@ -1431,27 +2316,39 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
                     </label>
                   </div>
 
-                  <div>
-                    <label className="block text-xs font-medium text-[#18181B] mb-1">
-                      Nagłówek „O pracowni”
-                    </label>
-                    <input
-                      type="text"
-                      value={draftContent.aboutContent.headline}
-                      onChange={(e) =>
-                        setDraftContent((prev) => ({
-                          ...prev,
-                          aboutContent: { ...prev.aboutContent, headline: e.target.value },
-                        }))
-                      }
-                      className="h-10 w-full border border-[#E6E2D8] bg-[#FAF9F6] px-3 text-sm"
-                    />
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div>
+                      <label className={LABEL_CLASS}>Nadtytuł (kicker)</label>
+                      <input
+                        type="text"
+                        value={draftContent.aboutContent.kicker}
+                        onChange={(e) =>
+                          setDraftContent((prev) => ({
+                            ...prev,
+                            aboutContent: { ...prev.aboutContent, kicker: e.target.value },
+                          }))
+                        }
+                        className={INPUT_CLASS}
+                      />
+                    </div>
+                    <div>
+                      <label className={LABEL_CLASS}>Nagłówek „O pracowni”</label>
+                      <input
+                        type="text"
+                        value={draftContent.aboutContent.headline}
+                        onChange={(e) =>
+                          setDraftContent((prev) => ({
+                            ...prev,
+                            aboutContent: { ...prev.aboutContent, headline: e.target.value },
+                          }))
+                        }
+                        className={INPUT_CLASS}
+                      />
+                    </div>
                   </div>
 
                   <div>
-                    <label className="block text-xs font-medium text-[#18181B] mb-1">
-                      Akapit główny
-                    </label>
+                    <label className={LABEL_CLASS}>Akapit główny</label>
                     <textarea
                       rows={3}
                       value={draftContent.aboutContent.leadParagraph}
@@ -1461,14 +2358,12 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
                           aboutContent: { ...prev.aboutContent, leadParagraph: e.target.value },
                         }))
                       }
-                      className="w-full border border-[#E6E2D8] bg-[#FAF9F6] p-3 text-sm"
+                      className={TEXTAREA_CLASS}
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-medium text-[#18181B] mb-1">
-                      Akapit uzupełniający
-                    </label>
+                    <label className={LABEL_CLASS}>Akapit uzupełniający</label>
                     <textarea
                       rows={2}
                       value={draftContent.aboutContent.secondaryParagraph}
@@ -1481,32 +2376,183 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
                           },
                         }))
                       }
-                      className="w-full border border-[#E6E2D8] bg-[#FAF9F6] p-3 text-sm"
+                      className={TEXTAREA_CLASS}
                     />
                   </div>
 
-                  <div className="pt-2 border-t border-[#E6E2D8]">
-                    <p className="text-xs font-medium text-[#18181B] mb-3">
-                      Techniki pracy (4 pozycje)
-                    </p>
-                    <div className="grid gap-4 sm:grid-cols-2">
-                      {draftContent.aboutContent.techniques.map((tech, idx) => (
-                        <div key={idx} className="space-y-1.5 border border-[#E6E2D8] p-3 bg-[#FAF9F6]">
-                          <input
-                            type="text"
-                            value={tech.title}
+                  {/* Pillars */}
+                  <div className="pt-3 border-t border-white/10 space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs font-medium text-[#FAF9F6]">
+                        Zakres prac / filary pracowni ({draftContent.aboutContent.pillars.length})
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setDraftContent((prev) => ({
+                            ...prev,
+                            aboutContent: {
+                              ...prev.aboutContent,
+                              pillars: [
+                                ...prev.aboutContent.pillars,
+                                { title: 'Nowy obszar usług', description: 'Opis obszaru prac.' },
+                              ],
+                            },
+                          }))
+                        }
+                        className={SECONDARY_BTN_CLASS}
+                      >
+                        <Plus className="h-3.5 w-3.5 text-[#C8A97E]" aria-hidden="true" />
+                        Dodaj filar
+                      </button>
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      {draftContent.aboutContent.pillars.map((pillar, idx) => (
+                        <div
+                          key={idx}
+                          className="border border-white/10 bg-[#111113] p-3 space-y-2"
+                        >
+                          <div className="flex items-center gap-2">
+                            <input
+                              type="text"
+                              value={pillar.title}
+                              onChange={(e) =>
+                                setDraftContent((prev) => {
+                                  const next = [...prev.aboutContent.pillars];
+                                  next[idx] = { ...next[idx], title: e.target.value };
+                                  return {
+                                    ...prev,
+                                    aboutContent: { ...prev.aboutContent, pillars: next },
+                                  };
+                                })
+                              }
+                              className="h-9 flex-1 border border-white/15 bg-[#18181B] px-2.5 text-xs font-medium text-[#FAF9F6] focus:border-[#C8A97E] focus:outline-none"
+                            />
+                            <button
+                              type="button"
+                              disabled={draftContent.aboutContent.pillars.length <= 1}
+                              onClick={() =>
+                                setDraftContent((prev) => ({
+                                  ...prev,
+                                  aboutContent: {
+                                    ...prev.aboutContent,
+                                    pillars: prev.aboutContent.pillars.filter((_, i) => i !== idx),
+                                  },
+                                }))
+                              }
+                              aria-label="Usuń filar"
+                              className="p-1.5 text-[#A8A29E] hover:text-red-300 disabled:opacity-30 cursor-pointer"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                          <textarea
+                            rows={2}
+                            value={pillar.description}
                             onChange={(e) =>
                               setDraftContent((prev) => {
-                                const next = [...prev.aboutContent.techniques];
-                                next[idx] = { ...next[idx], title: e.target.value };
+                                const next = [...prev.aboutContent.pillars];
+                                next[idx] = { ...next[idx], description: e.target.value };
                                 return {
                                   ...prev,
-                                  aboutContent: { ...prev.aboutContent, techniques: next },
+                                  aboutContent: { ...prev.aboutContent, pillars: next },
                                 };
                               })
                             }
-                            className="h-9 w-full border border-[#E6E2D8] bg-white px-2.5 text-xs font-medium"
+                            className="w-full border border-white/15 bg-[#18181B] p-2 text-xs text-[#D4CFC5] focus:border-[#C8A97E] focus:outline-none"
                           />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Techniques */}
+                  <div className="pt-3 border-t border-white/10 space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs font-medium text-[#FAF9F6]">
+                        Techniki pracy ({draftContent.aboutContent.techniques.length})
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setDraftContent((prev) => ({
+                            ...prev,
+                            aboutContent: {
+                              ...prev.aboutContent,
+                              techniques: [
+                                ...prev.aboutContent.techniques,
+                                {
+                                  index: `${String(prev.aboutContent.techniques.length + 1).padStart(2, '0')}.`,
+                                  title: 'Nowa technika złotnicza',
+                                  description: 'Opis techniki wykonywanej w pracowni.',
+                                },
+                              ],
+                            },
+                          }))
+                        }
+                        className={SECONDARY_BTN_CLASS}
+                      >
+                        <Plus className="h-3.5 w-3.5 text-[#C8A97E]" aria-hidden="true" />
+                        Dodaj technikę
+                      </button>
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      {draftContent.aboutContent.techniques.map((tech, idx) => (
+                        <div
+                          key={idx}
+                          className="space-y-2 border border-white/10 p-3 bg-[#111113]"
+                        >
+                          <div className="flex items-center gap-2">
+                            <input
+                              type="text"
+                              value={tech.index}
+                              onChange={(e) =>
+                                setDraftContent((prev) => {
+                                  const next = [...prev.aboutContent.techniques];
+                                  next[idx] = { ...next[idx], index: e.target.value };
+                                  return {
+                                    ...prev,
+                                    aboutContent: { ...prev.aboutContent, techniques: next },
+                                  };
+                                })
+                              }
+                              className="h-9 w-14 border border-white/15 bg-[#18181B] px-2 text-center text-xs font-medium text-[#C8A97E] tabular-nums focus:border-[#C8A97E] focus:outline-none"
+                            />
+                            <input
+                              type="text"
+                              value={tech.title}
+                              onChange={(e) =>
+                                setDraftContent((prev) => {
+                                  const next = [...prev.aboutContent.techniques];
+                                  next[idx] = { ...next[idx], title: e.target.value };
+                                  return {
+                                    ...prev,
+                                    aboutContent: { ...prev.aboutContent, techniques: next },
+                                  };
+                                })
+                              }
+                              className="h-9 flex-1 border border-white/15 bg-[#18181B] px-2.5 text-xs font-medium text-[#FAF9F6] focus:border-[#C8A97E] focus:outline-none"
+                            />
+                            <button
+                              type="button"
+                              disabled={draftContent.aboutContent.techniques.length <= 1}
+                              onClick={() =>
+                                setDraftContent((prev) => ({
+                                  ...prev,
+                                  aboutContent: {
+                                    ...prev.aboutContent,
+                                    techniques: prev.aboutContent.techniques.filter(
+                                      (_, i) => i !== idx
+                                    ),
+                                  },
+                                }))
+                              }
+                              aria-label="Usuń technikę"
+                              className="p-1.5 text-[#A8A29E] hover:text-red-300 disabled:opacity-30 cursor-pointer"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
                           <textarea
                             rows={3}
                             value={tech.description}
@@ -1520,45 +2566,109 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
                                 };
                               })
                             }
-                            className="w-full border border-[#E6E2D8] bg-white p-2 text-xs"
+                            className="w-full border border-white/15 bg-[#18181B] p-2 text-xs text-[#D4CFC5] focus:border-[#C8A97E] focus:outline-none"
                           />
                         </div>
                       ))}
                     </div>
                   </div>
 
-                  <div className="pt-2 border-t border-[#E6E2D8] space-y-3">
-                    <label className="block text-xs font-medium text-[#18181B]">
-                      Historia pracowni (nagłówek i akapity)
-                    </label>
-                    <input
-                      type="text"
-                      value={draftContent.aboutContent.historyTitle}
-                      onChange={(e) =>
-                        setDraftContent((prev) => ({
-                          ...prev,
-                          aboutContent: { ...prev.aboutContent, historyTitle: e.target.value },
-                        }))
-                      }
-                      className="h-10 w-full border border-[#E6E2D8] bg-[#FAF9F6] px-3 text-sm"
-                    />
-                    {draftContent.aboutContent.historyParagraphs.map((para, idx) => (
-                      <textarea
-                        key={idx}
-                        rows={3}
-                        value={para}
-                        onChange={(e) =>
-                          setDraftContent((prev) => {
-                            const next = [...prev.aboutContent.historyParagraphs];
-                            next[idx] = e.target.value;
-                            return {
-                              ...prev,
-                              aboutContent: { ...prev.aboutContent, historyParagraphs: next },
-                            };
-                          })
+                  {/* History */}
+                  <div className="pt-3 border-t border-white/10 space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs font-medium text-[#FAF9F6]">
+                        Historia pracowni (nagłówki i akapity)
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setDraftContent((prev) => ({
+                            ...prev,
+                            aboutContent: {
+                              ...prev.aboutContent,
+                              historyParagraphs: [
+                                ...prev.aboutContent.historyParagraphs,
+                                'Nowy akapit historii pracowni...',
+                              ],
+                            },
+                          }))
                         }
-                        className="w-full border border-[#E6E2D8] bg-[#FAF9F6] p-3 text-xs"
-                      />
+                        className={SECONDARY_BTN_CLASS}
+                      >
+                        <Plus className="h-3.5 w-3.5 text-[#C8A97E]" aria-hidden="true" />
+                        Dodaj akapit
+                      </button>
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <div>
+                        <label className={LABEL_CLASS}>Nadtytuł historii</label>
+                        <input
+                          type="text"
+                          value={draftContent.aboutContent.historyKicker}
+                          onChange={(e) =>
+                            setDraftContent((prev) => ({
+                              ...prev,
+                              aboutContent: {
+                                ...prev.aboutContent,
+                                historyKicker: e.target.value,
+                              },
+                            }))
+                          }
+                          className={INPUT_CLASS}
+                        />
+                      </div>
+                      <div>
+                        <label className={LABEL_CLASS}>Tytuł sekcji historii</label>
+                        <input
+                          type="text"
+                          value={draftContent.aboutContent.historyTitle}
+                          onChange={(e) =>
+                            setDraftContent((prev) => ({
+                              ...prev,
+                              aboutContent: { ...prev.aboutContent, historyTitle: e.target.value },
+                            }))
+                          }
+                          className={INPUT_CLASS}
+                        />
+                      </div>
+                    </div>
+                    {draftContent.aboutContent.historyParagraphs.map((para, idx) => (
+                      <div key={idx} className="flex items-start gap-2">
+                        <textarea
+                          rows={3}
+                          value={para}
+                          onChange={(e) =>
+                            setDraftContent((prev) => {
+                              const next = [...prev.aboutContent.historyParagraphs];
+                              next[idx] = e.target.value;
+                              return {
+                                ...prev,
+                                aboutContent: { ...prev.aboutContent, historyParagraphs: next },
+                              };
+                            })
+                          }
+                          className={`${TEXTAREA_COMPACT_CLASS} flex-1`}
+                        />
+                        <button
+                          type="button"
+                          disabled={draftContent.aboutContent.historyParagraphs.length <= 1}
+                          onClick={() =>
+                            setDraftContent((prev) => ({
+                              ...prev,
+                              aboutContent: {
+                                ...prev.aboutContent,
+                                historyParagraphs: prev.aboutContent.historyParagraphs.filter(
+                                  (_, i) => i !== idx
+                                ),
+                              },
+                            }))
+                          }
+                          aria-label="Usuń akapit"
+                          className="p-2 text-[#A8A29E] hover:text-red-300 disabled:opacity-30 cursor-pointer"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
                     ))}
                   </div>
                 </div>
@@ -1570,35 +2680,101 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
                     onClick={() =>
                       saveSiteContent(
                         {
-                          heroContent: draftContent.heroContent,
                           aboutContent: draftContent.aboutContent,
-                          heroImageDataUrl: heroImageUpload || undefined,
                           aboutImageDataUrl: aboutImageUpload || undefined,
                         },
-                        'Zapisano zmiany w sekcji głównej oraz „O pracowni”.'
+                        'Zapisano zmiany w zakładce „O pracowni”.'
                       )
                     }
-                    className="inline-flex items-center gap-2 bg-[#18181B] px-6 py-3 text-xs font-medium text-white hover:bg-[#27272A] disabled:opacity-60 cursor-pointer"
+                    className={PRIMARY_BTN_CLASS}
                   >
                     <Save className="h-3.5 w-3.5" aria-hidden="true" />
-                    {saving ? 'Zapisywanie...' : 'Zapisz opisy i zdjęcia'}
+                    {saving ? 'Zapisywanie...' : 'Zapisz zakładkę „O pracowni”'}
                   </button>
                 </div>
               </div>
             )}
 
-            {/* TAB 4: KONTAKT I DOJAZD */}
+            {/* TAB 5: KONTAKT I DOJAZD */}
             {activeTab === 'kontakt' && (
               <div className="mt-6 space-y-6">
-                <div className="border border-[#E6E2D8] bg-white p-5 space-y-4">
-                  <h3 className="text-lg font-medium text-[#18181B]">
-                    Dane pracowni, telefon i Google Maps
+                {/* Logo pracowni */}
+                <div className={SECTION_CARD_CLASS}>
+                  <div className="flex flex-wrap items-center justify-between gap-4">
+                    <div className="flex items-center gap-4">
+                      {logoImageUpload || draftContent.workshopInfo.logoUrl ? (
+                        <img
+                          src={
+                            logoImageUpload ||
+                            resolveMediaUrl(draftContent.workshopInfo.logoUrl || '')
+                          }
+                          alt="Podgląd logo pracowni"
+                          className="h-16 w-16 object-cover bg-[#0B0B0D] border border-[#C8A97E]/35 shrink-0"
+                        />
+                      ) : (
+                        <div className="flex h-16 w-16 items-center justify-center border border-dashed border-white/15 bg-[#111113] text-[10px] text-[#A8A29E] shrink-0">
+                          Brak logo
+                        </div>
+                      )}
+                      <div>
+                        <h3 className="text-base font-medium text-[#FAF9F6]">
+                          Logo pracowni (nagłówek i stopka)
+                        </h3>
+                        <p className="text-xs text-[#A8A29E] mt-0.5">
+                          Wyświetlane w górnym pasku nawigacji oraz w stopce strony.
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <label className="inline-flex h-9 cursor-pointer items-center gap-2 border border-white/15 bg-[#111113] px-3 text-xs font-medium text-[#FAF9F6] hover:border-[#C8A97E] transition-colors">
+                        <ImagePlus className="h-4 w-4 text-[#C8A97E]" aria-hidden="true" />
+                        <span>
+                          {logoImageUpload ? 'Wybrano nowe logo / SVG' : 'Wgraj logo SVG / obraz'}
+                        </span>
+                        <input
+                          type="file"
+                          accept="image/*,.svg,image/svg+xml"
+                          onChange={async (e) => {
+                            const f = e.target.files?.[0];
+                            if (!f) return;
+                            try {
+                              setLogoImageUpload(await readImageOrLosslessSvg(f));
+                            } catch (err) {
+                              setErrorMsg(
+                                err instanceof Error ? err.message : 'Błąd odczytu pliku logo.'
+                              );
+                            }
+                          }}
+                          className="sr-only"
+                        />
+                      </label>
+                      {(logoImageUpload || draftContent.workshopInfo.logoUrl) && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setLogoImageUpload(null);
+                            setDraftContent((prev) => ({
+                              ...prev,
+                              workshopInfo: { ...prev.workshopInfo, logoUrl: '' },
+                            }));
+                          }}
+                          className="inline-flex h-9 items-center gap-1 border border-white/12 px-3 text-xs text-[#A8A29E] hover:border-red-400/50 hover:text-red-300 cursor-pointer"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          Ukryj logo
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                <div className={SECTION_CARD_CLASS}>
+                  <h3 className="text-lg font-medium text-[#FAF9F6] border-b border-white/10 pb-3">
+                    Dane pracowni, stopka, media społecznościowe i Google Maps
                   </h3>
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div>
-                      <label className="block text-xs font-medium text-[#18181B] mb-1">
-                        Krótka nazwa w nagłówku
-                      </label>
+                      <label className={LABEL_CLASS}>Krótka nazwa w nagłówku</label>
                       <input
                         type="text"
                         value={draftContent.workshopInfo.brandName}
@@ -1608,13 +2784,11 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
                             workshopInfo: { ...prev.workshopInfo, brandName: e.target.value },
                           }))
                         }
-                        className="h-10 w-full border border-[#E6E2D8] bg-[#FAF9F6] px-3 text-sm"
+                        className={INPUT_CLASS}
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-[#18181B] mb-1">
-                        Pełna nazwa pracowni
-                      </label>
+                      <label className={LABEL_CLASS}>Pełna nazwa pracowni</label>
                       <input
                         type="text"
                         value={draftContent.workshopInfo.fullTitle}
@@ -1624,13 +2798,11 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
                             workshopInfo: { ...prev.workshopInfo, fullTitle: e.target.value },
                           }))
                         }
-                        className="h-10 w-full border border-[#E6E2D8] bg-[#FAF9F6] px-3 text-sm"
+                        className={INPUT_CLASS}
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-[#18181B] mb-1">
-                        Numer telefonu (przycisk Zadzwoń)
-                      </label>
+                      <label className={LABEL_CLASS}>Numer telefonu (przycisk Zadzwoń)</label>
                       <input
                         type="text"
                         value={draftContent.workshopInfo.phoneDisplay}
@@ -1640,13 +2812,11 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
                             workshopInfo: { ...prev.workshopInfo, phoneDisplay: e.target.value },
                           }))
                         }
-                        className="h-10 w-full border border-[#E6E2D8] bg-[#FAF9F6] px-3 text-sm tabular-nums"
+                        className={`${INPUT_CLASS} tabular-nums`}
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-[#18181B] mb-1">
-                        Ulica i pawilon
-                      </label>
+                      <label className={LABEL_CLASS}>Ulica i pawilon</label>
                       <input
                         type="text"
                         value={draftContent.workshopInfo.streetAddress}
@@ -1656,13 +2826,11 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
                             workshopInfo: { ...prev.workshopInfo, streetAddress: e.target.value },
                           }))
                         }
-                        className="h-10 w-full border border-[#E6E2D8] bg-[#FAF9F6] px-3 text-sm"
+                        className={INPUT_CLASS}
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-[#18181B] mb-1">
-                        Kod pocztowy i miasto
-                      </label>
+                      <label className={LABEL_CLASS}>Kod pocztowy i miasto</label>
                       <input
                         type="text"
                         value={draftContent.workshopInfo.postalCity}
@@ -1672,13 +2840,40 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
                             workshopInfo: { ...prev.workshopInfo, postalCity: e.target.value },
                           }))
                         }
-                        className="h-10 w-full border border-[#E6E2D8] bg-[#FAF9F6] px-3 text-sm"
+                        className={INPUT_CLASS}
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-[#18181B] mb-1">
-                        Link do wizytówki Google Maps
-                      </label>
+                      <label className={LABEL_CLASS}>Punkt orientacyjny (np. Bazarek Wołoska)</label>
+                      <input
+                        type="text"
+                        value={draftContent.workshopInfo.landmark}
+                        onChange={(e) =>
+                          setDraftContent((prev) => ({
+                            ...prev,
+                            workshopInfo: { ...prev.workshopInfo, landmark: e.target.value },
+                          }))
+                        }
+                        className={INPUT_CLASS}
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className={LABEL_CLASS}>Opis w stopce (hasło pod nazwą pracowni)</label>
+                      <input
+                        type="text"
+                        value={draftContent.workshopInfo.footerTagline ?? ''}
+                        onChange={(e) =>
+                          setDraftContent((prev) => ({
+                            ...prev,
+                            workshopInfo: { ...prev.workshopInfo, footerTagline: e.target.value },
+                          }))
+                        }
+                        placeholder="np. Mokotów · Złotnictwo, modelowanie 3D i druk 3D biżuterii"
+                        className={INPUT_CLASS}
+                      />
+                    </div>
+                    <div>
+                      <label className={LABEL_CLASS}>Link do wizytówki Google Maps</label>
                       <input
                         type="url"
                         value={draftContent.workshopInfo.mapsShortUrl}
@@ -1688,13 +2883,11 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
                             workshopInfo: { ...prev.workshopInfo, mapsShortUrl: e.target.value },
                           }))
                         }
-                        className="h-10 w-full border border-[#E6E2D8] bg-[#FAF9F6] px-3 text-xs"
+                        className={INPUT_COMPACT_CLASS}
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-[#18181B] mb-1">
-                        Punkt docelowy w nawigacji Google Maps
-                      </label>
+                      <label className={LABEL_CLASS}>Punkt docelowy w nawigacji Google Maps</label>
                       <input
                         type="text"
                         value={draftContent.workshopInfo.mapsDestinationQuery}
@@ -1707,13 +2900,11 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
                             },
                           }))
                         }
-                        className="h-10 w-full border border-[#E6E2D8] bg-[#FAF9F6] px-3 text-xs"
+                        className={INPUT_COMPACT_CLASS}
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-[#18181B] mb-1">
-                        Link do profilu Facebook (opcjonalnie)
-                      </label>
+                      <label className={LABEL_CLASS}>Link do profilu Facebook (opcjonalnie)</label>
                       <input
                         type="url"
                         value={draftContent.workshopInfo.facebookUrl ?? ''}
@@ -1727,13 +2918,11 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
                           }))
                         }
                         placeholder="https://www.facebook.com/twoja-pracownia"
-                        className="h-10 w-full border border-[#E6E2D8] bg-[#FAF9F6] px-3 text-xs"
+                        className={INPUT_COMPACT_CLASS}
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-[#18181B] mb-1">
-                        Link do profilu Instagram (opcjonalnie)
-                      </label>
+                      <label className={LABEL_CLASS}>Link do profilu Instagram (opcjonalnie)</label>
                       <input
                         type="url"
                         value={draftContent.workshopInfo.instagramUrl ?? ''}
@@ -1747,18 +2936,38 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
                           }))
                         }
                         placeholder="https://www.instagram.com/twoja-pracownia"
-                        className="h-10 w-full border border-[#E6E2D8] bg-[#FAF9F6] px-3 text-xs"
+                        className={INPUT_COMPACT_CLASS}
                       />
                     </div>
                   </div>
-                  <p className="text-[11px] text-[#57534E]">
+                  <p className="text-[11px] text-[#A8A29E]">
                     Wklej pełne adresy profili Facebook i Instagram, aby przyciski w stopce i sekcji
                     Kontakt kierowały bezpośrednio na Twoje konta. Pozostawienie pola pustego ukryje
                     dany przycisk.
                   </p>
 
                   <div>
-                    <label className="block text-xs font-medium text-[#18181B] mb-1">
+                    <label className={LABEL_CLASS}>
+                      Wskazówka dojazdu komunikacją miejską (zakładka Dojazd)
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={draftContent.workshopInfo.directionsTransitNote ?? ''}
+                      onChange={(e) =>
+                        setDraftContent((prev) => ({
+                          ...prev,
+                          workshopInfo: {
+                            ...prev.workshopInfo,
+                            directionsTransitNote: e.target.value,
+                          },
+                        }))
+                      }
+                      className={TEXTAREA_COMPACT_CLASS}
+                    />
+                  </div>
+
+                  <div>
+                    <label className={LABEL_CLASS}>
                       Informacja o potwierdzaniu wizyt / godzinach otwarcia
                     </label>
                     <textarea
@@ -1770,15 +2979,36 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
                           workshopInfo: { ...prev.workshopInfo, hoursNote: e.target.value },
                         }))
                       }
-                      className="w-full border border-[#E6E2D8] bg-[#FAF9F6] p-3 text-xs"
+                      className={TEXTAREA_COMPACT_CLASS}
                     />
                   </div>
 
-                  <div className="pt-2 border-t border-[#E6E2D8]">
-                    <p className="text-xs font-medium text-[#18181B] mb-2">Godziny przyjęć</p>
+                  <div className="pt-3 border-t border-white/10 space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs font-medium text-[#FAF9F6]">Godziny przyjęć</p>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setDraftContent((prev) => ({
+                            ...prev,
+                            workshopInfo: {
+                              ...prev.workshopInfo,
+                              typicalHours: [
+                                ...prev.workshopInfo.typicalHours,
+                                { days: 'Nowy dzień', hours: '10:00 – 17:00' },
+                              ],
+                            },
+                          }))
+                        }
+                        className={SECONDARY_BTN_CLASS}
+                      >
+                        <Plus className="h-3.5 w-3.5 text-[#C8A97E]" aria-hidden="true" />
+                        Dodaj wiersz
+                      </button>
+                    </div>
                     <div className="space-y-2">
                       {draftContent.workshopInfo.typicalHours.map((row, idx) => (
-                        <div key={idx} className="grid grid-cols-2 gap-3">
+                        <div key={idx} className="flex items-center gap-2.5">
                           <input
                             type="text"
                             value={row.days}
@@ -1792,7 +3022,7 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
                                 };
                               })
                             }
-                            className="h-9 border border-[#E6E2D8] bg-[#FAF9F6] px-2.5 text-xs"
+                            className={`${INPUT_COMPACT_CLASS} flex-1`}
                           />
                           <input
                             type="text"
@@ -1807,8 +3037,27 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
                                 };
                               })
                             }
-                            className="h-9 border border-[#E6E2D8] bg-[#FAF9F6] px-2.5 text-xs tabular-nums"
+                            className={`${INPUT_COMPACT_CLASS} flex-1 tabular-nums`}
                           />
+                          <button
+                            type="button"
+                            disabled={draftContent.workshopInfo.typicalHours.length <= 1}
+                            onClick={() =>
+                              setDraftContent((prev) => ({
+                                ...prev,
+                                workshopInfo: {
+                                  ...prev.workshopInfo,
+                                  typicalHours: prev.workshopInfo.typicalHours.filter(
+                                    (_, i) => i !== idx
+                                  ),
+                                },
+                              }))
+                            }
+                            aria-label="Usuń wiersz godzin"
+                            className="p-2 text-[#A8A29E] hover:text-red-300 disabled:opacity-30 cursor-pointer"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
                         </div>
                       ))}
                     </div>
@@ -1821,11 +3070,14 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
                     disabled={saving}
                     onClick={() =>
                       saveSiteContent(
-                        { workshopInfo: draftContent.workshopInfo },
-                        'Zapisano dane kontaktowe, godziny przyjęć i adres pracowni.'
+                        {
+                          workshopInfo: draftContent.workshopInfo,
+                          logoImageDataUrl: logoImageUpload || undefined,
+                        },
+                        'Zapisano logo, dane kontaktowe, linki social media i adres pracowni.'
                       )
                     }
-                    className="inline-flex items-center gap-2 bg-[#18181B] px-6 py-3 text-xs font-medium text-white hover:bg-[#27272A] disabled:opacity-60 cursor-pointer"
+                    className={PRIMARY_BTN_CLASS}
                   >
                     <Save className="h-3.5 w-3.5" aria-hidden="true" />
                     {saving ? 'Zapisywanie...' : 'Zapisz dane kontaktowe'}
@@ -1834,39 +3086,32 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
               </div>
             )}
 
-            {/* TAB 5: ZAPYTANIA I PUSH */}
+            {/* TAB 6: POWIADOMIENIA PUSH */}
             {activeTab === 'zapytania' && (
               <div className="mt-6 space-y-8">
-                <form
-                  onSubmit={handleBroadcastPush}
-                  className="border border-[#E6E2D8] bg-white p-5 space-y-4"
-                >
-                  <div className="flex items-center gap-2">
-                    <Bell className="h-4 w-4 text-[#735830]" aria-hidden="true" />
-                    <h3 className="text-lg font-medium text-[#18181B]">
+                <form onSubmit={handleBroadcastPush} className={SECTION_CARD_CLASS}>
+                  <div className="flex items-center gap-2 border-b border-white/10 pb-3">
+                    <Bell className="h-4 w-4 text-[#C8A97E]" aria-hidden="true" />
+                    <h3 className="text-lg font-medium text-[#FAF9F6]">
                       Wyślij powiadomienie push o nowości
                     </h3>
                   </div>
                   <div className="grid gap-3 sm:grid-cols-3">
                     <div className="sm:col-span-2">
-                      <label className="block text-xs font-medium text-[#18181B] mb-1">
-                        Tytuł powiadomienia
-                      </label>
+                      <label className={LABEL_CLASS}>Tytuł powiadomienia</label>
                       <input
                         type="text"
                         value={pushTitle}
                         onChange={(e) => setPushTitle(e.target.value)}
-                        className="h-10 w-full border border-[#E6E2D8] bg-[#FAF9F6] px-3 text-sm"
+                        className={INPUT_CLASS}
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-[#18181B] mb-1">
-                        Kategoria
-                      </label>
+                      <label className={LABEL_CLASS}>Kategoria</label>
                       <select
                         value={pushCategory}
                         onChange={(e) => setPushCategory(e.target.value)}
-                        className="h-10 w-full border border-[#E6E2D8] bg-[#FAF9F6] px-3 text-sm"
+                        className={INPUT_CLASS}
                       >
                         {availableCategories.map((cat) => (
                           <option key={cat} value={cat}>
@@ -1878,23 +3123,18 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
                     </div>
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-[#18181B] mb-1">
-                      Treść komunikatu
-                    </label>
+                    <label className={LABEL_CLASS}>Treść komunikatu</label>
                     <textarea
                       rows={2}
                       value={pushMessage}
                       onChange={(e) => setPushMessage(e.target.value)}
                       placeholder="np. Do pracowni dotarły naturalne szafiry cejlońskie — zapraszamy na przymiarkę lub kontakt."
-                      className="w-full border border-[#E6E2D8] bg-[#FAF9F6] p-3 text-sm"
+                      className={TEXTAREA_CLASS}
                     />
                   </div>
                   <div className="flex justify-end">
-                    <button
-                      type="submit"
-                      disabled={saving}
-                      className="bg-[#735830] px-5 py-2.5 text-xs font-medium text-white hover:bg-[#5E4725] cursor-pointer"
-                    >
+                    <button type="submit" disabled={saving} className={PRIMARY_BTN_CLASS}>
+                      <Bell className="h-3.5 w-3.5" aria-hidden="true" />
                       Wyślij powiadomienie push
                     </button>
                   </div>

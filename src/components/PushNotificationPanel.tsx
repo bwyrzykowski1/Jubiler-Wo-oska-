@@ -1,8 +1,10 @@
 import React from 'react';
 import { Bell, BellOff, Check, Send } from 'lucide-react';
+import type { PushSectionContent } from '../data/workshop';
 import type { Announcement } from '../hooks/usePushNotifications';
 
 interface PushNotificationPanelProps {
+  sectionContent: PushSectionContent;
   isSubscribed: boolean;
   selectedTopics: string[];
   isLoading: boolean;
@@ -21,6 +23,7 @@ const TOPIC_OPTIONS = [
 ];
 
 export const PushNotificationPanel: React.FC<PushNotificationPanelProps> = ({
+  sectionContent,
   isSubscribed,
   selectedTopics,
   isLoading,
@@ -34,28 +37,26 @@ export const PushNotificationPanel: React.FC<PushNotificationPanelProps> = ({
   return (
     <section
       aria-labelledby="push-heading"
-      className="border-t border-[#E6E2D8] bg-[#F3F1EC] py-14 md:py-16"
+      className="border-t border-white/10 bg-[#141416] py-16 md:py-18"
     >
       <div className="mx-auto max-w-6xl px-6">
         <div className="grid gap-10 lg:grid-cols-12 lg:items-start">
           <div className="lg:col-span-7">
-            <p className="text-xs font-medium tracking-wider text-[#735830] uppercase">
-              Powiadomienia o nowościach
+            <p className="text-xs font-medium tracking-[0.14em] text-[#C8A97E] uppercase">
+              {sectionContent.kicker}
             </p>
             <h2
               id="push-heading"
-              className="mt-2 text-3xl md:text-4xl font-medium text-[#18181B] tracking-tight"
+              className="mt-2.5 text-3xl md:text-4xl font-medium text-[#FAF9F6] tracking-tight"
             >
-              Pierwsze spojrzenie na nowe wzory z pracowni
+              {sectionContent.headline}
             </h2>
-            <p className="mt-3 max-w-xl text-sm md:text-base text-[#57534E] leading-relaxed">
-              Wiele projektów z naturalnymi szafirami, szmaragdami i tanzanitami powstaje jako
-              pojedyncze egzemplarze. Włącz powiadomienia push, aby otrzymywać alert w momencie
-              pojawienia się nowej serii.
+            <p className="mt-3 max-w-xl text-sm md:text-base text-[#C7C1B5] leading-relaxed">
+              {sectionContent.description}
             </p>
 
             <div className="mt-6">
-              <p className="text-xs font-medium text-[#18181B] mb-2.5">
+              <p className="text-xs font-medium text-[#FAF9F6] mb-2.5">
                 Wybierz interesujące kategorie powiadomień:
               </p>
               <div className="flex flex-wrap gap-2">
@@ -66,10 +67,10 @@ export const PushNotificationPanel: React.FC<PushNotificationPanelProps> = ({
                       key={topic}
                       type="button"
                       onClick={() => onToggleTopic(topic)}
-                      className={`inline-flex items-center gap-1.5 border px-3.5 py-2 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                      className={`inline-flex h-10 items-center gap-1.5 border px-3.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                         active
-                          ? 'border-[#18181B] bg-[#18181B] text-white'
-                          : 'border-[#D6D1C7] bg-white text-[#18181B] hover:border-[#18181B]'
+                          ? 'border-[#C8A97E] bg-[#C8A97E] text-[#111113] font-semibold'
+                          : 'border-white/14 bg-[#18181B] text-[#D4CFC5] hover:border-[#C8A97E] hover:text-[#FAF9F6]'
                       }`}
                     >
                       {active && <Check className="h-3.5 w-3.5" aria-hidden="true" />}
@@ -86,7 +87,7 @@ export const PushNotificationPanel: React.FC<PushNotificationPanelProps> = ({
                   type="button"
                   onClick={onSubscribe}
                   disabled={isLoading}
-                  className="inline-flex items-center gap-2 bg-[#18181B] px-5 py-2.5 text-xs font-medium text-white transition-colors hover:bg-[#27272A] disabled:opacity-60 whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex h-11 items-center gap-2 bg-[#C8A97E] px-6 text-xs font-semibold text-[#111113] transition-colors duration-200 hover:bg-[#D8BC95] disabled:opacity-60 whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <Bell className="h-4 w-4" aria-hidden="true" />
                   {isLoading ? 'Aktywowanie...' : 'Włącz powiadomienia push'}
@@ -97,7 +98,7 @@ export const PushNotificationPanel: React.FC<PushNotificationPanelProps> = ({
                     type="button"
                     onClick={onSendTest}
                     disabled={isLoading}
-                    className="inline-flex items-center gap-2 bg-[#735830] px-5 py-2.5 text-xs font-medium text-white transition-colors hover:bg-[#5E4725] disabled:opacity-60 whitespace-nowrap shrink-0 cursor-pointer"
+                    className="inline-flex h-11 items-center gap-2 bg-[#C8A97E] px-5 text-xs font-semibold text-[#111113] transition-colors hover:bg-[#D8BC95] disabled:opacity-60 whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     <Send className="h-3.5 w-3.5" aria-hidden="true" />
                     Wyślij powiadomienie testowe
@@ -106,7 +107,7 @@ export const PushNotificationPanel: React.FC<PushNotificationPanelProps> = ({
                     type="button"
                     onClick={onUnsubscribe}
                     disabled={isLoading}
-                    className="inline-flex items-center gap-2 border border-[#D6D1C7] bg-white px-4 py-2.5 text-xs font-medium text-[#57534E] transition-colors hover:border-[#18181B] hover:text-[#18181B] whitespace-nowrap shrink-0 cursor-pointer"
+                    className="inline-flex h-11 items-center gap-2 border border-white/16 bg-[#18181B] px-4 text-xs font-medium text-[#D4CFC5] transition-colors hover:border-[#C8A97E] hover:text-[#FAF9F6] whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     <BellOff className="h-3.5 w-3.5" aria-hidden="true" />
                     Wyłącz alerty
@@ -116,31 +117,31 @@ export const PushNotificationPanel: React.FC<PushNotificationPanelProps> = ({
             </div>
 
             {statusMessage && (
-              <p className="mt-4 text-xs text-[#18181B] bg-white border border-[#E6E2D8] px-3.5 py-2.5 max-w-lg">
+              <p className="mt-4 text-xs text-[#FAF9F6] bg-[#18181B] border border-white/14 px-3.5 py-2.5 max-w-lg">
                 {statusMessage}
               </p>
             )}
           </div>
 
-          <div className="lg:col-span-5 bg-white border border-[#E6E2D8] p-6">
-            <div className="flex items-center justify-between border-b border-[#E6E2D8] pb-3">
-              <h3 className="text-lg font-medium text-[#18181B]">
+          <div className="lg:col-span-5 bg-[#18181B] border border-white/10 p-6 md:p-7">
+            <div className="flex items-center justify-between border-b border-white/10 pb-3.5">
+              <h3 className="text-xl font-medium text-[#FAF9F6]">
                 Ostatnie nowości w ofercie
               </h3>
-              <span className="text-xs text-[#57534E]">
+              <span className="text-xs text-[#C8A97E] font-medium">
                 {isSubscribed ? 'Alerty aktywne' : 'Alerty wyłączone'}
               </span>
             </div>
-            <ul className="divide-y divide-[#E6E2D8]">
+            <ul className="divide-y divide-white/10">
               {announcements.map((item) => (
                 <li key={item.id} className="py-4 first:pt-4 last:pb-0">
-                  <div className="flex items-center gap-2 text-xs text-[#57534E]">
+                  <div className="flex items-center gap-2 text-xs text-[#A39D92]">
                     <span>{item.category}</span>
                     <span aria-hidden="true">·</span>
                     <span className="tabular-nums">{item.publishedAt}</span>
                   </div>
-                  <p className="mt-1 text-sm font-medium text-[#18181B]">{item.title}</p>
-                  <p className="mt-1 text-xs text-[#57534E] leading-relaxed">{item.body}</p>
+                  <p className="mt-1 text-sm font-medium text-[#FAF9F6]">{item.title}</p>
+                  <p className="mt-1 text-xs text-[#C7C1B5] leading-relaxed">{item.body}</p>
                 </li>
               ))}
             </ul>

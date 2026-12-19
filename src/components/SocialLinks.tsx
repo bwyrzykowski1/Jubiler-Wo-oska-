@@ -47,15 +47,18 @@ export const SocialLinks: React.FC<SocialLinksProps> = ({
   if (!fbHref && !igHref) return null;
 
   if (variant === 'compact') {
+    const compactClass =
+      'inline-flex h-9 items-center gap-2 border border-white/16 bg-white/5 px-3.5 text-xs font-medium text-[#FAF9F6] transition-colors duration-200 hover:border-[#C8A97E] hover:bg-[#C8A97E] hover:text-[#111113] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8A97E]';
+
     return (
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2.5">
         {fbHref && (
           <a
             href={fbHref}
             target="_blank"
             rel="noopener noreferrer"
             aria-label="Odwiedź profil Jubiler Wołoska na Facebooku"
-            className="inline-flex h-9 items-center gap-2 border border-[#E6E2D8] bg-white px-3 text-xs font-medium text-[#18181B] transition-colors hover:border-[#18181B] hover:bg-[#18181B] hover:text-white whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#735830]"
+            className={compactClass}
           >
             <FacebookIcon className="h-3.5 w-3.5" />
             <span>Facebook</span>
@@ -67,7 +70,7 @@ export const SocialLinks: React.FC<SocialLinksProps> = ({
             target="_blank"
             rel="noopener noreferrer"
             aria-label="Odwiedź profil Jubiler Wołoska na Instagramie"
-            className="inline-flex h-9 items-center gap-2 border border-[#E6E2D8] bg-white px-3 text-xs font-medium text-[#18181B] transition-colors hover:border-[#18181B] hover:bg-[#18181B] hover:text-white whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#735830]"
+            className={compactClass}
           >
             <InstagramIcon className="h-3.5 w-3.5" />
             <span>Instagram</span>
@@ -85,13 +88,16 @@ export const SocialLinks: React.FC<SocialLinksProps> = ({
           target="_blank"
           rel="noopener noreferrer"
           aria-label="Przejdź na stronę Jubiler Wołoska na Facebooku"
-          className="group flex h-12 items-center justify-between gap-3 border border-[#E6E2D8] bg-[#FAF9F6] px-4 text-xs font-medium text-[#18181B] transition-colors hover:border-[#18181B] hover:bg-[#18181B] hover:text-white whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#735830]"
+          className="group flex h-12 items-center justify-between gap-3 border border-white/14 bg-[#111113] px-4 text-xs font-medium text-[#FAF9F6] transition-colors duration-200 hover:border-[#C8A97E] hover:bg-[#C8A97E] hover:text-[#111113] whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8A97E]"
         >
           <span className="inline-flex items-center gap-2.5">
-            <FacebookIcon className="h-4 w-4 text-[#735830] transition-colors group-hover:text-[#C8A97E]" />
+            <FacebookIcon className="h-4 w-4 text-[#C8A97E] transition-colors group-hover:text-[#111113]" />
             <span>Facebook</span>
           </span>
-          <ArrowUpRight className="h-3.5 w-3.5 opacity-60 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-100" aria-hidden="true" />
+          <ArrowUpRight
+            className="h-3.5 w-3.5 opacity-60 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-100"
+            aria-hidden="true"
+          />
         </a>
       )}
       {igHref && (
@@ -100,13 +106,16 @@ export const SocialLinks: React.FC<SocialLinksProps> = ({
           target="_blank"
           rel="noopener noreferrer"
           aria-label="Przejdź na profil Jubiler Wołoska na Instagramie"
-          className="group flex h-12 items-center justify-between gap-3 border border-[#E6E2D8] bg-[#FAF9F6] px-4 text-xs font-medium text-[#18181B] transition-colors hover:border-[#18181B] hover:bg-[#18181B] hover:text-white whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#735830]"
+          className="group flex h-12 items-center justify-between gap-3 border border-white/14 bg-[#111113] px-4 text-xs font-medium text-[#FAF9F6] transition-colors duration-200 hover:border-[#C8A97E] hover:bg-[#C8A97E] hover:text-[#111113] whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8A97E]"
         >
           <span className="inline-flex items-center gap-2.5">
-            <InstagramIcon className="h-4 w-4 text-[#735830] transition-colors group-hover:text-[#C8A97E]" />
+            <InstagramIcon className="h-4 w-4 text-[#C8A97E] transition-colors group-hover:text-[#111113]" />
             <span>Instagram</span>
           </span>
-          <ArrowUpRight className="h-3.5 w-3.5 opacity-60 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-100" aria-hidden="true" />
+          <ArrowUpRight
+            className="h-3.5 w-3.5 opacity-60 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-100"
+            aria-hidden="true"
+          />
         </a>
       )}
     </div>

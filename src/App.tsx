@@ -8,6 +8,7 @@ import { GalleryView } from './components/GalleryView';
 import { OwnerPanelModal } from './components/OwnerPanelModal';
 import { PricingAndQuoteView } from './components/PricingAndQuoteView';
 import { PushNotificationPanel } from './components/PushNotificationPanel';
+import { ReviewsView } from './components/ReviewsView';
 import { TopNav } from './components/TopNav';
 import type { AppTab } from './components/TopNav';
 import { JEWELRY_COLLECTION } from './data/jewelry';
@@ -108,9 +109,10 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FAF9F6] text-[#18181B]">
+    <div className="min-h-screen flex flex-col bg-[#111113] text-[#FAF9F6]">
       <TopNav
         brandName={siteContent.workshopInfo.brandName}
+        logoUrl={siteContent.workshopInfo.logoUrl}
         activeTab={activeTab}
         phoneHref={siteContent.workshopInfo.phoneHref}
         onSelectTab={selectTab}
@@ -123,10 +125,17 @@ export default function App() {
               products={products}
               productCategories={siteContent.productCategories}
               heroContent={siteContent.heroContent}
+              homeServices={siteContent.homeServices}
+              gallerySection={siteContent.gallerySection}
+              processSection={siteContent.processSection}
+              phoneDisplay={siteContent.workshopInfo.phoneDisplay}
+              phoneHref={siteContent.workshopInfo.phoneHref}
               onContactAboutPiece={() => navigateToTab('kontakt')}
               onNavigateAbout={() => navigateToTab('o-pracowni')}
+              onNavigatePricing={() => navigateToTab('cennik')}
             />
             <PushNotificationPanel
+              sectionContent={siteContent.pushSection}
               isSubscribed={push.isSubscribed}
               selectedTopics={push.selectedTopics}
               isLoading={push.isLoading}
@@ -150,12 +159,22 @@ export default function App() {
 
         {activeTab === 'cennik' && (
           <PricingAndQuoteView
+            pricingSection={siteContent.pricingSection}
             servicePrices={siteContent.servicePrices}
             bespokePrices={siteContent.bespokePrices}
             phoneDisplay={siteContent.workshopInfo.phoneDisplay}
             phoneHref={siteContent.workshopInfo.phoneHref}
             onNavigateContact={() => navigateToTab('kontakt')}
             onNavigateDirections={() => navigateToTab('dojazd')}
+          />
+        )}
+
+        {activeTab === 'opinie' && (
+          <ReviewsView
+            sectionContent={siteContent.reviewsSection}
+            workshopInfo={siteContent.workshopInfo}
+            onNavigateDirections={() => navigateToTab('dojazd')}
+            onNavigateContact={() => navigateToTab('kontakt')}
           />
         )}
 
@@ -189,10 +208,10 @@ export default function App() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed right-4 bottom-4 z-50 w-[calc(100%-2rem)] max-w-sm border border-[#18181B] bg-white p-4 shadow-xl"
+          className="fixed right-4 bottom-4 z-50 w-[calc(100%-2rem)] max-w-sm border border-[#C8A97E]/60 bg-[#18181B] p-4 shadow-2xl"
         >
           <div className="flex items-start justify-between gap-3">
-            <div className="flex items-center gap-2 text-xs font-medium text-[#735830]">
+            <div className="flex items-center gap-2 text-xs font-medium text-[#C8A97E]">
               <Bell className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Powiadomienie push · {push.activeAlert.timestamp}</span>
             </div>
@@ -200,19 +219,19 @@ export default function App() {
               type="button"
               onClick={push.dismissAlert}
               aria-label="Zamknij powiadomienie"
-              className="p-0.5 text-[#57534E] hover:text-[#18181B] cursor-pointer"
+              className="p-0.5 text-[#A39D92] hover:text-[#FAF9F6] cursor-pointer"
             >
               <X className="h-4 w-4" />
             </button>
           </div>
-          <p className="mt-1.5 text-sm font-medium text-[#18181B]">{push.activeAlert.title}</p>
-          <p className="mt-1 text-xs text-[#57534E] leading-relaxed">{push.activeAlert.body}</p>
+          <p className="mt-1.5 text-sm font-medium text-[#FAF9F6]">{push.activeAlert.title}</p>
+          <p className="mt-1 text-xs text-[#C7C1B5] leading-relaxed">{push.activeAlert.body}</p>
         </div>
       )}
 
       {!isOnline && (
-        <div className="fixed bottom-4 left-4 z-50 flex items-center gap-2 border border-[#18181B] bg-[#18181B] px-3.5 py-2 text-xs font-medium text-white shadow-lg">
-          <WifiOff className="h-3.5 w-3.5" aria-hidden="true" />
+        <div className="fixed bottom-4 left-4 z-50 flex items-center gap-2 border border-[#C8A97E]/50 bg-[#18181B] px-3.5 py-2 text-xs font-medium text-[#FAF9F6] shadow-lg">
+          <WifiOff className="h-3.5 w-3.5 text-[#C8A97E]" aria-hidden="true" />
           <span>Tryb offline — wyświetlana jest zapisana kopia oferty</span>
         </div>
       )}

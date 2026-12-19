@@ -5,12 +5,39 @@
   --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
+:root {
+  --bg-canvas: #111113;
+  --surface-elevated: #18181B;
+  --surface-subtle: #1E1E22;
+  --surface-deep: #0B0B0D;
+  --ink-primary: #FAF9F6;
+  --ink-secondary: #D4CFC5;
+  --ink-muted: #A39D92;
+  --accent-champagne: #C8A97E;
+  --accent-champagne-hover: #D8BC95;
+  --accent-bronze: #8C6D3F;
+  --hairline: rgba(255, 255, 255, 0.11);
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;
     font-family: var(--font-sans);
-    background-color: #FAF9F6;
-    color: #18181B;
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
+    color-scheme: dark;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
+  }
+
+  ::selection {
+    background-color: #C8A97E;
+    color: #111113;
   }
 
   h1, h2, h3, .font-display {

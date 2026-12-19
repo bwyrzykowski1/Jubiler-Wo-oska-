@@ -10,7 +10,7 @@ import type { PushSubscription } from 'web-push';
 import { JEWELRY_COLLECTION } from './src/data/jewelry.ts';
 import type { JewelryPiece } from './src/data/jewelry.ts';
 import { resolveTabFromPathname, TAB_SEO_METADATA } from './src/data/seo.ts';
-import { DEFAULT_SITE_CONTENT } from './src/data/workshop.ts';
+import { DEFAULT_SITE_CONTENT, mergeSiteContentWithDefaults } from './src/data/workshop.ts';
 import type { SiteContent } from './src/data/workshop.ts';
 import { extract3dEmbedUrl } from './src/lib/embed3d.ts';
 
@@ -138,21 +138,7 @@ function getSiteContent(): SiteContent {
   try {
     const raw = fs.readFileSync(SITE_CONTENT_FILE, 'utf8');
     const parsed = JSON.parse(raw) as Partial<SiteContent>;
-    return {
-      workshopInfo: { ...DEFAULT_SITE_CONTENT.workshopInfo, ...(parsed.workshopInfo || {}) },
-      heroContent: { ...DEFAULT_SITE_CONTENT.heroContent, ...(parsed.heroContent || {}) },
-      aboutContent: { ...DEFAULT_SITE_CONTENT.aboutContent, ...(parsed.aboutContent || {}) },
-      servicePrices: Array.isArray(parsed.servicePrices)
-        ? parsed.servicePrices
-        : DEFAULT_SITE_CONTENT.servicePrices,
-      bespokePrices: Array.isArray(parsed.bespokePrices)
-        ? parsed.bespokePrices
-        : DEFAULT_SITE_CONTENT.bespokePrices,
-      productCategories:
-        Array.isArray(parsed.productCategories) && parsed.productCategories.length > 0
-          ? parsed.productCategories
-          : DEFAULT_SITE_CONTENT.productCategories,
-    };
+    return mergeSiteContentWithDefaults(parsed);
   } catch {
     return DEFAULT_SITE_CONTENT;
   }
@@ -185,7 +171,27 @@ function getAnnouncements(): AnnouncementItem[] {
   return items.length > 0 ? items : DEFAULT_ANNOUNCEMENTS;
 }
 
+function sanitizeSvgMarkup(rawSvg: string): string | null {
+  if (!/<svg[\s>]/i.test(rawSvg)) return null;
+  return rawSvg
+    .replace(/<script[\s\S]*?<\/script>/gi, '')
+    .replace(/<foreignObject[\s\S]*?<\/foreignObject>/gi, '')
+    .replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+    .replace(/(href|xlink:href)\s*=\s*(["'])\s*javascript:[^"']*\2/gi, '');
+}
+
 function saveBase64Image(imageDataUrl: string, prefix: string): string | null {
+  const svgMatch = imageDataUrl.match(/^data:image\/svg\+xml;base64,(.+)$/i);
+  if (svgMatch) {
+    const decoded = Buffer.from(svgMatch[1], 'base64').toString('utf8');
+    const safeSvg = sanitizeSvgMarkup(decoded);
+    if (!safeSvg) return null;
+    const filename = `${prefix}-${Date.now()}.svg`;
+    const filePath = path.join(UPLOADS_DIR, filename);
+    fs.writeFileSync(filePath, safeSvg, 'utf8');
+    return `/uploads/${filename}`;
+  }
+
   const match = imageDataUrl.match(/^data:image\/(jpeg|jpg|png|webp);base64,(.+)$/i);
   if (!match) return null;
   const ext = match[1].toLowerCase() === 'jpeg' ? 'jpg' : match[1].toLowerCase();
@@ -238,7 +244,18 @@ async function createApp() {
   ensureDataDirs();
   const app = express();
   app.use(express.json({ limit: '15mb' }));
-  app.use('/uploads', express.static(UPLOADS_DIR));
+  app.use(
+    '/uploads',
+    express.static(UPLOADS_DIR, {
+      setHeaders: (res, filePath) => {
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+        if (filePath.toLowerCase().endsWith('.svg')) {
+          res.setHeader('Content-Type', 'image/svg+xml; charset=utf-8');
+          res.setHeader('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; sandbox");
+        }
+      },
+    })
+  );
 
   app.get('/api/health', (_req: Request, res: Response) => {
     res.json({ ok: true });
@@ -359,6 +376,7 @@ async function createApp() {
     const body = req.body as Partial<SiteContent> & {
       heroImageDataUrl?: string;
       aboutImageDataUrl?: string;
+      logoImageDataUrl?: string;
     };
 
     let nextHeroImage = body.heroContent?.image ?? current.heroContent.image;
@@ -381,21 +399,55 @@ async function createApp() {
       nextAboutImage = saved;
     }
 
-    const nextWorkshopInfo = body.workshopInfo
-      ? {
-          ...current.workshopInfo,
-          ...body.workshopInfo,
-          phoneHref: body.workshopInfo.phoneDisplay
-            ? `tel:${body.workshopInfo.phoneDisplay.replace(/[^\d+]/g, '')}`
-            : current.workshopInfo.phoneHref,
-        }
-      : current.workshopInfo;
+    let nextLogoUrl =
+      body.workshopInfo && 'logoUrl' in body.workshopInfo
+        ? body.workshopInfo.logoUrl
+        : current.workshopInfo.logoUrl;
+    if (body.logoImageDataUrl) {
+      const saved = saveBase64Image(body.logoImageDataUrl, 'logo');
+      if (!saved) {
+        res.status(400).json({ error: 'Nieprawidłowy format pliku logo.' });
+        return;
+      }
+      nextLogoUrl = saved;
+    }
 
-    const updated: SiteContent = {
+    const nextWorkshopInfo =
+      body.workshopInfo || body.logoImageDataUrl
+        ? {
+            ...current.workshopInfo,
+            ...(body.workshopInfo || {}),
+            logoUrl: nextLogoUrl,
+            phoneHref: body.workshopInfo?.phoneDisplay
+              ? `tel:${body.workshopInfo.phoneDisplay.replace(/[^\d+]/g, '')}`
+              : current.workshopInfo.phoneHref,
+          }
+        : current.workshopInfo;
+
+    const updated: SiteContent = mergeSiteContentWithDefaults({
+      ...current,
       workshopInfo: nextWorkshopInfo,
       heroContent: body.heroContent
         ? { ...current.heroContent, ...body.heroContent, image: nextHeroImage }
         : { ...current.heroContent, image: nextHeroImage },
+      homeServices: Array.isArray(body.homeServices)
+        ? body.homeServices
+        : current.homeServices,
+      gallerySection: body.gallerySection
+        ? { ...current.gallerySection, ...body.gallerySection }
+        : current.gallerySection,
+      processSection: body.processSection
+        ? { ...current.processSection, ...body.processSection }
+        : current.processSection,
+      pushSection: body.pushSection
+        ? { ...current.pushSection, ...body.pushSection }
+        : current.pushSection,
+      pricingSection: body.pricingSection
+        ? { ...current.pricingSection, ...body.pricingSection }
+        : current.pricingSection,
+      reviewsSection: body.reviewsSection
+        ? { ...current.reviewsSection, ...body.reviewsSection }
+        : current.reviewsSection,
       aboutContent: body.aboutContent
         ? { ...current.aboutContent, ...body.aboutContent, image: nextAboutImage }
         : { ...current.aboutContent, image: nextAboutImage },
@@ -415,7 +467,7 @@ async function createApp() {
               )
             )
           : current.productCategories,
-    };
+    });
 
     writeJsonFile(SITE_CONTENT_FILE, updated);
     res.json({ ok: true, siteContent: updated });
@@ -830,7 +882,7 @@ async function createApp() {
     );
   });
 
-  const SPA_ROUTES = ['/', '/galeria', '/o-pracowni', '/cennik', '/dojazd', '/kontakt'];
+  const SPA_ROUTES = ['/', '/galeria', '/o-pracowni', '/cennik', '/opinie', '/dojazd', '/kontakt'];
   const isProduction = process.env.NODE_ENV === 'production';
   const httpServer = http.createServer(app);
 

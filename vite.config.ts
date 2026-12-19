@@ -20,8 +20,8 @@ export default defineConfig(({command}) => {
           short_name: 'Wołoska',
           description:
             'Pracownia jubilerska na Mokotowie w Warszawie. Autorskie pierścionki i naszyjniki, indywidualne wyceny oraz powiadomienia o nowościach.',
-          theme_color: '#FAF9F6',
-          background_color: '#FAF9F6',
+          theme_color: '#111113',
+          background_color: '#111113',
           display: 'standalone',
           start_url: BASE_PATH,
           scope: BASE_PATH,
@@ -47,7 +47,7 @@ export default defineConfig(({command}) => {
           ],
         },
         workbox: {
-          globPatterns: ['**/*.{js,css,html,ico,png,svg,jpg,woff,woff2}'],
+          globPatterns: ['**/*.{js,css,html,ico,png,svg,jpg,jpeg,woff,woff2}'],
           importScripts: [`${BASE_PATH}sw-push.js`],
           runtimeCaching: [
             {

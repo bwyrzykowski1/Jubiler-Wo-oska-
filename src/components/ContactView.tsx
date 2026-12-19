@@ -28,30 +28,30 @@ export const ContactView: React.FC<ContactViewProps> = ({
   };
 
   return (
-    <div className="mx-auto max-w-6xl px-6 py-12 md:py-16">
-      <div className="border-b border-[#E6E2D8] pb-8">
-        <p className="text-xs font-medium tracking-wider text-[#735830] uppercase">
+    <div className="mx-auto max-w-6xl px-6 py-14 md:py-18">
+      <div className="border-b border-white/10 pb-9">
+        <p className="text-xs font-medium tracking-[0.16em] text-[#C8A97E] uppercase">
           Kontakt z pracownią
         </p>
-        <h1 className="mt-2 text-4xl md:text-5xl font-medium tracking-tight text-[#18181B]">
+        <h1 className="mt-3 text-4xl md:text-5xl font-medium tracking-[-0.015em] text-[#FAF9F6]">
           Bezpośredni kontakt z jubilerem
         </h1>
-        <p className="mt-3 max-w-2xl text-sm md:text-base text-[#57534E]">
-          Chcesz zapytać o dostępność wzoru, termin naprawy lub potwierdzić obecność w pracowni?
-          Najszybciej skontaktujesz się telefonicznie.
+        <p className="mt-3.5 max-w-2xl text-sm md:text-base text-[#C7C1B5] leading-relaxed">
+          Chcesz zapytać o dostępność wzoru, modelowanie 3D, termin naprawy lub potwierdzić
+          obecność w pracowni? Najszybciej skontaktujesz się telefonicznie.
         </p>
       </div>
 
       <div className="mt-10 grid gap-8 lg:grid-cols-12">
-        <div className="lg:col-span-6 border border-[#E6E2D8] bg-white p-8 flex flex-col justify-between">
+        <div className="lg:col-span-6 border border-[#C8A97E]/30 bg-[#18181B] p-8 flex flex-col justify-between">
           <div>
-            <p className="text-xs font-medium uppercase tracking-wider text-[#735830]">
+            <p className="text-xs font-medium uppercase tracking-[0.14em] text-[#C8A97E]">
               Szybkie połączenie telefoniczne
             </p>
-            <h2 className="mt-2 text-3xl font-medium text-[#18181B] tabular-nums">
+            <h2 className="mt-3 text-3xl md:text-4xl font-medium text-[#FAF9F6] tabular-nums">
               {workshopInfo.phoneDisplay}
             </h2>
-            <p className="mt-3 text-sm text-[#57534E] leading-relaxed">
+            <p className="mt-4 text-sm text-[#C7C1B5] leading-relaxed">
               {workshopInfo.hoursNote}
             </p>
           </div>
@@ -59,20 +59,20 @@ export const ContactView: React.FC<ContactViewProps> = ({
           <div className="mt-8 space-y-3">
             <a
               href={workshopInfo.phoneHref}
-              className="flex h-12 w-full items-center justify-center gap-2.5 bg-[#18181B] px-6 text-sm font-medium text-white transition-colors hover:bg-[#27272A]"
+              className="flex h-12 w-full items-center justify-center gap-2.5 bg-[#C8A97E] px-6 text-sm font-semibold text-[#111113] transition-colors duration-200 hover:bg-[#D8BC95]"
             >
               <Phone className="h-4 w-4" aria-hidden="true" />
-              Zadzwoń teraz ({workshopInfo.phoneDisplay})
+              <span className="tabular-nums">Zadzwoń teraz ({workshopInfo.phoneDisplay})</span>
             </a>
 
             <button
               type="button"
               onClick={handleCopyPhone}
-              className="flex h-11 w-full items-center justify-center gap-2 border border-[#E6E2D8] bg-[#FAF9F6] px-4 text-xs font-medium text-[#18181B] transition-colors hover:border-[#18181B] cursor-pointer"
+              className="flex h-11 w-full items-center justify-center gap-2 border border-white/14 bg-[#111113] px-4 text-xs font-medium text-[#FAF9F6] transition-colors hover:border-[#C8A97E] hover:text-[#C8A97E] cursor-pointer"
             >
               {copied ? (
                 <>
-                  <Check className="h-3.5 w-3.5 text-[#735830]" aria-hidden="true" />
+                  <Check className="h-3.5 w-3.5 text-[#C8A97E]" aria-hidden="true" />
                   Skopiowano numer telefonu
                 </>
               ) : (
@@ -85,8 +85,8 @@ export const ContactView: React.FC<ContactViewProps> = ({
 
             {(normalizeExternalUrl(workshopInfo.facebookUrl) ||
               normalizeExternalUrl(workshopInfo.instagramUrl)) && (
-              <div className="border-t border-[#E6E2D8] pt-5 mt-5">
-                <p className="text-xs font-medium uppercase tracking-wider text-[#57534E] mb-3">
+              <div className="border-t border-white/10 pt-5 mt-5">
+                <p className="text-xs font-medium uppercase tracking-[0.14em] text-[#A39D92] mb-3">
                   Media społecznościowe
                 </p>
                 <SocialLinks
@@ -100,27 +100,27 @@ export const ContactView: React.FC<ContactViewProps> = ({
         </div>
 
         <div className="lg:col-span-6 space-y-6">
-          <div className="border border-[#E6E2D8] bg-white p-6">
-            <div className="flex items-start gap-3">
-              <MapPin className="mt-0.5 h-5 w-5 text-[#735830] shrink-0" aria-hidden="true" />
+          <div className="border border-white/10 bg-[#18181B] p-7">
+            <div className="flex items-start gap-3.5">
+              <MapPin className="mt-0.5 h-5 w-5 text-[#C8A97E] shrink-0" aria-hidden="true" />
               <div>
-                <h3 className="text-lg font-medium text-[#18181B]">Adres pracowni</h3>
-                <p className="mt-1 text-sm text-[#18181B]">{workshopInfo.fullTitle}</p>
-                <p className="text-sm text-[#57534E]">{workshopInfo.streetAddress}</p>
-                <p className="text-sm text-[#57534E]">{workshopInfo.postalCity}</p>
-                <p className="mt-1 text-xs text-[#57534E]">{workshopInfo.landmark}</p>
-                <div className="mt-4 flex flex-wrap gap-3">
+                <h3 className="text-xl font-medium text-[#FAF9F6]">Adres pracowni</h3>
+                <p className="mt-1.5 text-sm font-medium text-[#FAF9F6]">{workshopInfo.fullTitle}</p>
+                <p className="text-sm text-[#C7C1B5]">{workshopInfo.streetAddress}</p>
+                <p className="text-sm text-[#C7C1B5]">{workshopInfo.postalCity}</p>
+                <p className="mt-1.5 text-xs text-[#A39D92]">{workshopInfo.landmark}</p>
+                <div className="mt-5 flex flex-wrap gap-3">
                   <button
                     type="button"
                     onClick={onNavigateDirections}
-                    className="border border-[#18181B] px-4 py-2 text-xs font-medium text-[#18181B] transition-colors hover:bg-[#18181B] hover:text-white cursor-pointer"
+                    className="h-10 border border-[#C8A97E]/60 bg-[#C8A97E]/10 px-4 text-xs font-medium text-[#FAF9F6] transition-colors hover:bg-[#C8A97E] hover:text-[#111113] cursor-pointer"
                   >
                     Sprawdź trasę dojazdu
                   </button>
                   <button
                     type="button"
                     onClick={onNavigatePricing}
-                    className="border border-[#E6E2D8] px-4 py-2 text-xs font-medium text-[#57534E] transition-colors hover:border-[#18181B] hover:text-[#18181B] cursor-pointer"
+                    className="h-10 border border-white/14 bg-[#111113] px-4 text-xs font-medium text-[#D4CFC5] transition-colors hover:border-white/35 hover:text-[#FAF9F6] cursor-pointer"
                   >
                     Zobacz orientacyjny cennik
                   </button>
@@ -129,16 +129,16 @@ export const ContactView: React.FC<ContactViewProps> = ({
             </div>
           </div>
 
-          <div className="border border-[#E6E2D8] bg-white p-6">
-            <div className="flex items-start gap-3">
-              <Clock className="mt-0.5 h-5 w-5 text-[#735830] shrink-0" aria-hidden="true" />
+          <div className="border border-white/10 bg-[#18181B] p-7">
+            <div className="flex items-start gap-3.5">
+              <Clock className="mt-0.5 h-5 w-5 text-[#C8A97E] shrink-0" aria-hidden="true" />
               <div className="w-full">
-                <h3 className="text-lg font-medium text-[#18181B]">Godziny przyjęć</h3>
-                <dl className="mt-3 divide-y divide-[#E6E2D8] text-xs">
+                <h3 className="text-xl font-medium text-[#FAF9F6]">Godziny przyjęć</h3>
+                <dl className="mt-3 divide-y divide-white/10 text-xs">
                   {workshopInfo.typicalHours.map((row, idx) => (
                     <div key={`${row.days}-${idx}`} className="flex justify-between gap-4 py-2.5">
-                      <dt className="font-medium text-[#18181B]">{row.days}</dt>
-                      <dd className="text-[#57534E] tabular-nums text-right">{row.hours}</dd>
+                      <dt className="font-medium text-[#FAF9F6]">{row.days}</dt>
+                      <dd className="text-[#C7C1B5] tabular-nums text-right">{row.hours}</dd>
                     </div>
                   ))}
                 </dl>

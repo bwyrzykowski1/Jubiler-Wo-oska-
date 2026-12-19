@@ -1,6 +1,6 @@
 import { JEWELRY_COLLECTION } from '../data/jewelry';
 import type { JewelryPiece } from '../data/jewelry';
-import { DEFAULT_SITE_CONTENT } from '../data/workshop';
+import { DEFAULT_SITE_CONTENT, mergeSiteContentWithDefaults } from '../data/workshop';
 import type { SiteContent } from '../data/workshop';
 
 export interface ClientInquiry {
@@ -149,27 +149,17 @@ export async function loadSiteContentData(): Promise<SiteContent> {
     try {
       const res = await fetch('./api/site-content');
       if (res.ok) {
-        const data = (await res.json()) as SiteContent;
-        if (data?.workshopInfo && data?.servicePrices) return data;
+        const data = (await res.json()) as Partial<SiteContent>;
+        if (data?.workshopInfo && data?.servicePrices) {
+          return mergeSiteContentWithDefaults(data);
+        }
       }
     } catch {
       // Fallback
     }
   }
-  const stored = await idbGet<SiteContent>('siteContent');
-  if (!stored) return DEFAULT_SITE_CONTENT;
-  return {
-    ...DEFAULT_SITE_CONTENT,
-    ...stored,
-    workshopInfo: {
-      ...DEFAULT_SITE_CONTENT.workshopInfo,
-      ...stored.workshopInfo,
-    },
-    productCategories:
-      Array.isArray(stored.productCategories) && stored.productCategories.length > 0
-        ? stored.productCategories
-        : DEFAULT_SITE_CONTENT.productCategories,
-  };
+  const stored = await idbGet<Partial<SiteContent>>('siteContent');
+  return mergeSiteContentWithDefaults(stored);
 }
 
 export async function saveProductData(
@@ -287,7 +277,11 @@ export async function restoreDefaultProductsData(pin: string): Promise<void> {
 
 export async function saveSiteContentData(
   pin: string,
-  patch: Partial<SiteContent> & { heroImageDataUrl?: string; aboutImageDataUrl?: string }
+  patch: Partial<SiteContent> & {
+    heroImageDataUrl?: string;
+    aboutImageDataUrl?: string;
+    logoImageDataUrl?: string;
+  }
 ): Promise<{ ok: boolean; siteContent?: SiteContent; error?: string; unauthorized?: boolean }> {
   if (await isBackendAvailable()) {
     const res = await fetch('./api/site-content', {
@@ -310,17 +304,25 @@ export async function saveSiteContentData(
   }
 
   const current = await loadSiteContentData();
-  const nextWorkshopInfo = patch.workshopInfo
+  const nextLogoUrl =
+    patch.logoImageDataUrl ||
+    (patch.workshopInfo && 'logoUrl' in patch.workshopInfo
+      ? patch.workshopInfo.logoUrl
+      : current.workshopInfo.logoUrl);
+
+  const nextWorkshopInfo = patch.workshopInfo || patch.logoImageDataUrl
     ? {
         ...current.workshopInfo,
-        ...patch.workshopInfo,
-        phoneHref: patch.workshopInfo.phoneDisplay
+        ...(patch.workshopInfo || {}),
+        logoUrl: nextLogoUrl,
+        phoneHref: patch.workshopInfo?.phoneDisplay
           ? `tel:${patch.workshopInfo.phoneDisplay.replace(/[^\d+]/g, '')}`
           : current.workshopInfo.phoneHref,
       }
     : current.workshopInfo;
 
-  const updated: SiteContent = {
+  const updated: SiteContent = mergeSiteContentWithDefaults({
+    ...current,
     workshopInfo: nextWorkshopInfo,
     heroContent: patch.heroContent
       ? {
@@ -332,6 +334,22 @@ export async function saveSiteContentData(
           ...current.heroContent,
           image: patch.heroImageDataUrl || current.heroContent.image,
         },
+    homeServices: patch.homeServices ?? current.homeServices,
+    gallerySection: patch.gallerySection
+      ? { ...current.gallerySection, ...patch.gallerySection }
+      : current.gallerySection,
+    processSection: patch.processSection
+      ? { ...current.processSection, ...patch.processSection }
+      : current.processSection,
+    pushSection: patch.pushSection
+      ? { ...current.pushSection, ...patch.pushSection }
+      : current.pushSection,
+    pricingSection: patch.pricingSection
+      ? { ...current.pricingSection, ...patch.pricingSection }
+      : current.pricingSection,
+    reviewsSection: patch.reviewsSection
+      ? { ...current.reviewsSection, ...patch.reviewsSection }
+      : current.reviewsSection,
     aboutContent: patch.aboutContent
       ? {
           ...current.aboutContent,
@@ -345,7 +363,7 @@ export async function saveSiteContentData(
     servicePrices: patch.servicePrices ?? current.servicePrices,
     bespokePrices: patch.bespokePrices ?? current.bespokePrices,
     productCategories: patch.productCategories ?? current.productCategories,
-  };
+  });
 
   await idbSet('siteContent', updated);
   return { ok: true, siteContent: updated };

@@ -1,4 +1,4 @@
-export type SeoTabId = 'galeria' | 'o-pracowni' | 'cennik' | 'dojazd' | 'kontakt';
+export type SeoTabId = 'galeria' | 'o-pracowni' | 'cennik' | 'opinie' | 'dojazd' | 'kontakt';
 
 export interface TabSeoMetadata {
   tab: SeoTabId;
@@ -47,6 +47,18 @@ export const TAB_SEO_METADATA: Record<SeoTabId, TabSeoMetadata> = {
     keywords:
       'cennik jubilera warszawa, naprawa biżuterii cena, zmiana rozmiaru pierścionka, lutowanie łańcuszka cena',
   },
+  opinie: {
+    tab: 'opinie',
+    path: '/opinie',
+    title: 'Jubiler Wołoska — Opinie klientów z Google Maps',
+    description:
+      'Przeczytaj zweryfikowane opinie klientów o pracowni Jubiler Wołoska na Mokotowie pobierane bezpośrednio z wizytówki Google Maps.',
+    ogTitle: 'Jubiler Wołoska — Opinie klientów z Google Maps',
+    ogDescription:
+      'Sprawdź oceny i opinie klientów o naprawach złotniczych, biżuterii na zamówienie i modelowaniu 3D w pracowni Jubiler Wołoska.',
+    keywords:
+      'jubiler wołoska opinie, dobry jubiler mokotów opinie, pracownia jubilerska warszawa opinie google',
+  },
   dojazd: {
     tab: 'dojazd',
     path: '/dojazd',
@@ -77,6 +89,7 @@ export function resolveTabFromPathname(pathname: string, hash = ''): SeoTabId {
   const cleanHash = hash.replace(/^#\/?/, '').replace(/\/+$/, '');
   if (cleanHash === 'o-pracowni') return 'o-pracowni';
   if (cleanHash === 'cennik') return 'cennik';
+  if (cleanHash === 'opinie') return 'opinie';
   if (cleanHash === 'dojazd') return 'dojazd';
   if (cleanHash === 'kontakt') return 'kontakt';
   if (cleanHash === 'galeria') return 'galeria';
@@ -84,6 +97,7 @@ export function resolveTabFromPathname(pathname: string, hash = ''): SeoTabId {
   const clean = pathname.replace(/\/+$/, '') || '/';
   if (clean.endsWith('/o-pracowni')) return 'o-pracowni';
   if (clean.endsWith('/cennik')) return 'cennik';
+  if (clean.endsWith('/opinie')) return 'opinie';
   if (clean.endsWith('/dojazd')) return 'dojazd';
   if (clean.endsWith('/kontakt')) return 'kontakt';
   return 'galeria';

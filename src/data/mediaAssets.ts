@@ -31,6 +31,10 @@ export function resolveMediaUrl(src: string): string {
   if (BUNDLED_ASSETS[normalized]) {
     return BUNDLED_ASSETS[normalized];
   }
+  if (src.startsWith('/assets/')) {
+    const base = import.meta.env.BASE_URL || '/';
+    return `${base}${src.slice(1)}`;
+  }
   if (src.startsWith('/uploads/')) {
     return `.${src}`;
   }
