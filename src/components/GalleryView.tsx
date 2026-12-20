@@ -205,15 +205,15 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
       {/* Dark Luxury Boutique Hero Split */}
       <section className="border-b border-white/10 bg-[#111113]">
         <div className="mx-auto max-w-6xl px-6 py-12 md:py-16">
-          <div className="grid gap-10 lg:grid-cols-12 lg:items-center lg:gap-12">
+          <div className="grid gap-10 lg:grid-cols-12 lg:items-center lg:gap-8">
             <div className="flex flex-col justify-center lg:col-span-6">
               <p className="text-xs font-medium tracking-[0.16em] text-[#C8A97E] uppercase">
                 {heroContent.kicker}
               </p>
-              <h1 className="mt-4 text-[clamp(2.35rem,4.2vw,3.6rem)] font-medium tracking-[-0.015em] text-[#FAF9F6] leading-[1.06]">
+              <h1 className="mt-4 text-[clamp(1.4rem,2.15vw,2.05rem)] font-medium tracking-[-0.015em] text-[#FAF9F6] leading-[1.14] md:whitespace-nowrap">
                 {heroContent.headline}
               </h1>
-              <p className="mt-5 max-w-lg text-[15px] md:text-base text-[#C7C1B5] leading-relaxed">
+              <p className="mt-5 max-w-xl text-[15px] md:text-base text-[#C7C1B5] leading-relaxed">
                 {heroContent.subheadline}
               </p>
               <div className="mt-8 flex flex-wrap items-center gap-3.5">
@@ -248,7 +248,7 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
             <div className="flex flex-col lg:col-span-6">
               <div
                 className={`border border-[#C8A97E]/30 bg-[#0B0B0D] shadow-[0_24px_60px_rgba(0,0,0,0.55)] ${
-                  heroIsSquare ? 'mx-auto w-full max-w-[490px] p-2' : 'w-full p-2.5'
+                  heroIsSquare ? 'mx-auto w-full max-w-[500px] p-2' : 'w-full p-2.5'
                 }`}
               >
                 <div
@@ -286,14 +286,18 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
               </div>
               {(heroContent.captionLeft?.trim() || heroContent.captionRight?.trim()) && (
                 <div
-                  className={`mt-3 flex flex-wrap items-center gap-2 text-[11px] tracking-[0.04em] text-[#A39D92] ${
+                  className={`mt-3 flex items-center gap-2 text-[10.5px] sm:text-[11px] tracking-[0.01em] text-[#A39D92] w-full ${
                     heroContent.captionLeft?.trim() && heroContent.captionRight?.trim()
-                      ? 'justify-between'
+                      ? 'justify-between flex-wrap'
                       : 'justify-center text-center'
-                  } ${heroIsSquare ? 'mx-auto w-full max-w-[490px]' : ''}`}
+                  }`}
                 >
-                  {heroContent.captionLeft?.trim() && <span>{heroContent.captionLeft}</span>}
-                  {heroContent.captionRight?.trim() && <span>{heroContent.captionRight}</span>}
+                  {heroContent.captionLeft?.trim() && (
+                    <span className="sm:whitespace-nowrap">{heroContent.captionLeft}</span>
+                  )}
+                  {heroContent.captionRight?.trim() && (
+                    <span className="sm:whitespace-nowrap">{heroContent.captionRight}</span>
+                  )}
                 </div>
               )}
             </div>

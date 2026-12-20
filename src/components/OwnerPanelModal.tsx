@@ -2184,10 +2184,7 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
                 </div>
 
                 {(
-                  [
-                    { key: 'servicePrices', title: 'Naprawy i serwis złotniczy' },
-                    { key: 'bespokePrices', title: 'Realizacje indywidualne' },
-                  ] as const
+                  [{ key: 'servicePrices', title: 'Naprawy i serwis złotniczy' }] as const
                 ).map((section) => (
                   <div key={section.key} className="border border-white/10 bg-[#18181B] p-5">
                     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3">
@@ -2277,7 +2274,7 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
                         {
                           pricingSection: draftContent.pricingSection,
                           servicePrices: draftContent.servicePrices,
-                          bespokePrices: draftContent.bespokePrices,
+                          bespokePrices: [],
                         },
                         'Zapisano nowy cennik oraz opisy sekcji Cennik.'
                       )

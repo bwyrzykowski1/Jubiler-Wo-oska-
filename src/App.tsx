@@ -161,7 +161,6 @@ export default function App() {
           <PricingAndQuoteView
             pricingSection={siteContent.pricingSection}
             servicePrices={siteContent.servicePrices}
-            bespokePrices={siteContent.bespokePrices}
             phoneDisplay={siteContent.workshopInfo.phoneDisplay}
             phoneHref={siteContent.workshopInfo.phoneHref}
             onNavigateContact={() => navigateToTab('kontakt')}

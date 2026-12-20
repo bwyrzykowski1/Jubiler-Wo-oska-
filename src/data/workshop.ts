@@ -254,13 +254,13 @@ export const DEFAULT_PUSH_SECTION: PushSectionContent = {
 
 export const DEFAULT_PRICING_SECTION: PricingSectionContent = {
   kicker: 'Cennik pracowni',
-  headline: 'Cennik usług i projektów autorskich',
+  headline: 'Cennik napraw i usług jubilerskich',
   description:
-    'Podane kwoty mają charakter orientacyjny — dokładną wycenę przedstawiamy przed rozpoczęciem prac po obejrzeniu biżuterii lub ustaleniu parametrów kamienia.',
-  consultKicker: 'Konsultacja w pracowni',
-  consultHeadline: 'Dokładna wycena po rozmowie lub obejrzeniu wyrobu',
+    'Podane kwoty dotyczą podstawowych napraw i serwisu wykonywanego na miejscu. Realizacje indywidualne wyceniamy zawsze na bieżąco — z uwagi na zmienne kursy złota oraz dobór kamieni.',
+  consultKicker: 'Realizacje indywidualne',
+  consultHeadline: 'Biżuteria na zamówienie — wycena na bieżąco',
   consultDescription:
-    'W sprawie indywidualnych projektów, modelowania 3D, doboru kamieni czy naprawy pamiątkowej biżuterii zapraszamy do kontaktu telefonicznego lub bezpośredniej wizyty w pracowni na Mokotowie.',
+    'Ze względu na ciągle zmieniające się ceny złota i platyny oraz indywidualny dobór kamieni, każdy projekt autorski, obrączki czy modelowanie 3D wyceniamy osobno po rozmowie lub wizycie w pracowni.',
 };
 
 export const DEFAULT_REVIEWS_SECTION: ReviewsSectionContent = {
@@ -276,75 +276,50 @@ export const DEFAULT_REVIEWS_SECTION: ReviewsSectionContent = {
 
 export const SERVICE_PRICES: ServicePriceItem[] = [
   {
-    service: 'Lutowanie łańcuszka lub bransoletki',
-    details: 'Srebro 925 lub złoto 585 (lutowanie laserowe lub palnikowe)',
-    price: 'od 60 zł',
-    turnaround: '1–2 dni',
+    service: 'Lutowanie łańcuszka / bransoletki',
+    details: 'Srebro',
+    price: 'od 40 zł',
+    turnaround: 'na miejscu',
   },
   {
-    service: 'Zmiana rozmiaru pierścionka / obrączki',
-    details: 'Powiększenie lub zmniejszenie z zachowaniem geometrii i opraw',
-    price: 'od 120 zł',
-    turnaround: '2–4 dni',
+    service: 'Lutowanie łańcuszka / bransoletki',
+    details: 'Złoto',
+    price: 'od 80 zł',
+    turnaround: 'na miejscu',
   },
   {
     service: 'Czyszczenie ultradźwiękowe i polerowanie',
     details: 'Usunięcie mikrorys, odświeżenie połysku oraz kontrola łapek',
-    price: 'od 50 zł',
-    turnaround: 'na miejscu / 1 dzień',
+    price: 'od 20 zł',
+    turnaround: 'na miejscu',
   },
   {
     service: 'Rodowanie białego złota lub srebra',
     details: 'Kąpiel galwaniczna przywracająca chłodny, lustrzany odcień',
-    price: 'od 140 zł',
-    turnaround: '2–3 dni',
+    price: 'od 150 zł',
+    turnaround: 'na miejscu',
   },
   {
     service: 'Oprawa lub wymiana kamienia szlachetnego',
     details: 'Precyzyjne osadzenie brylantów, szafirów, szmaragdów i cyrkonii',
-    price: 'od 180 zł',
-    turnaround: '3–7 dni',
+    price: 'od 100 zł + KAMIEŃ',
+    turnaround: 'na miejscu',
   },
   {
-    service: 'Grawerowanie indywidualne',
-    details: 'Daty, inicjały lub odręczne dedykacje wewnątrz obrączek',
-    price: 'od 80 zł',
-    turnaround: '1–2 dni',
+    service: 'Zmiana rozmiaru pierścionka / obrączki',
+    details: 'Srebro',
+    price: 'od 60 zł',
+    turnaround: 'na miejscu',
+  },
+  {
+    service: 'Zmiana rozmiaru pierścionka / obrączki',
+    details: 'Złoto',
+    price: 'od 120 zł',
+    turnaround: 'na miejscu',
   },
 ];
 
-export const BESPOKE_PRICES: ServicePriceItem[] = [
-  {
-    service: 'Pierścionek zaręczynowy na indywidualny projekt',
-    details: 'Złoto 585 lub Platyna 950 + dobór certyfikowanego kamienia GIA/IGI',
-    price: 'od 3 200 zł',
-    turnaround: '14–21 dni',
-  },
-  {
-    service: 'Autorski naszyjnik z kamieniem naturalnym',
-    details: 'Projekt od szkicu, indywidualnie dobrany łańcuszek i oprawa',
-    price: 'od 2 400 zł',
-    turnaround: '10–14 dni',
-  },
-  {
-    service: 'Przetop i wykonanie biżuterii z powierzonego złota',
-    details: 'Analiza próby, oczyszczenie stopu i wykonanie nowego wzoru',
-    price: 'wycena robocizny od 750 zł',
-    turnaround: '14–21 dni',
-  },
-  {
-    service: 'Para ręcznie kutych obrączek ślubnych',
-    details: 'Klasyczne, soczewkowe lub fazowane, złoto żółte, białe lub różowe',
-    price: 'od 2 900 zł / para',
-    turnaround: '14–21 dni',
-  },
-  {
-    service: 'Modelowanie 3D (CAD) i druk 3D prototypu biżuterii',
-    details: 'Projekt cyfrowy, wizualizacja 3D oraz precyzyjny wydruk w wosku odlewniczym lub żywicy',
-    price: 'wycena indywidualna',
-    turnaround: '3–7 dni',
-  },
-];
+export const BESPOKE_PRICES: ServicePriceItem[] = [];
 
 export const CRAFT_TECHNIQUES: CraftTechnique[] = [
   {
@@ -377,9 +352,9 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
   workshopInfo: WORKSHOP_INFO,
   heroContent: {
     kicker: 'Mokotów · ul. Wołoska / Odyńca',
-    headline: 'Biżuteria tworzona ręcznie w sercu Mokotowa',
+    headline: 'Autorska biżuteria z serca Mokotowa',
     subheadline:
-      'Autorskie pierścionki, naszyjniki i oprawa kamieni szlachetnych wykonywane bezpośrednio przy stole złotniczym — od pierwszego szkicu i modelu 3D po polerowanie.',
+      'Ręcznie tworzone pierścionki, obrączki, naszyjniki i precyzyjna oprawa kamieni szlachetnych — od pierwszego szkicu i projektu 3D po gotowy wyrób z naszego warsztatu.',
     image: '/assets/aistudio/Gemini_Generated_Image_4ccfbceba7e41919_61f72329.jpeg',
     captionLeft: '',
     captionRight: 'ul. Wołoska / Antoniego Edwarda Odyńca, pawilon 7, 02-507 Warszawa (Mokotów)',
