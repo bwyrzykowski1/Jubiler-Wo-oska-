@@ -17,13 +17,14 @@ export type GemstoneType =
 
 export interface JewelryPiece {
   id: string;
+  catalogNumber?: string;
   name: string;
   category: ProductCategory;
   metal: PreciousMetal;
   gemstone: GemstoneType;
   gemstoneSpecs: string;
   weightGrams: string;
-  pricePLN: number;
+  pricePLN?: number;
   leadTime: string;
   availability: 'Dostępny w pracowni' | 'Na zamówienie' | 'Pojedynczy egzemplarz';
   image: string;
@@ -31,6 +32,27 @@ export interface JewelryPiece {
   shortNote: string;
   craftDetails: string;
   isNew?: boolean;
+}
+
+export function getCatalogNumber(piece: JewelryPiece, fallbackIndex?: number): string {
+  const clean = (piece.catalogNumber || '').trim();
+  if (clean) return clean;
+  const num = (fallbackIndex ?? 0) + 1;
+  return `JW-${String(num).padStart(3, '0')}`;
+}
+
+export function suggestNextCatalogNumber(items: JewelryPiece[]): string {
+  let maxNum = items.length;
+  for (const item of items) {
+    const match = (item.catalogNumber || '').match(/(\d+)/);
+    if (match) {
+      const parsed = Number.parseInt(match[1], 10);
+      if (Number.isFinite(parsed) && parsed > maxNum) {
+        maxNum = parsed;
+      }
+    }
+  }
+  return `JW-${String(maxNum + 1).padStart(3, '0')}`;
 }
 
 export const DEFAULT_PRODUCT_CATEGORIES: ProductCategory[] = [
@@ -101,13 +123,13 @@ export const WORKSHOP_BENCH_IMAGE = '/src/assets/images/atelier_craft_bench_1794
 export const JEWELRY_COLLECTION: JewelryPiece[] = [
   {
     id: 'local-1795202829775',
+    catalogNumber: 'JW-001',
     name: 'Jezus',
     category: 'Pierścionki',
     metal: 'Złoto żółte 585',
     gemstone: 'Diament / Brylant',
     gemstoneSpecs: 'Diament / Brylant',
     weightGrams: '—',
-    pricePLN: 1000000,
     leadTime: '10–14 dni roboczych',
     availability: 'Dostępny w pracowni',
     image: '/src/assets/images/jezus_local_1795202829775.jpg',
@@ -119,13 +141,13 @@ export const JEWELRY_COLLECTION: JewelryPiece[] = [
   },
   {
     id: 'local-1794638125069',
+    catalogNumber: 'JW-002',
     name: 'Est',
     category: 'Pierścionki',
     metal: 'Złoto żółte 585',
     gemstone: 'Diament / Brylant',
     gemstoneSpecs: 'Diament / Brylant',
     weightGrams: '—',
-    pricePLN: 2222,
     leadTime: '10–14 dni roboczych',
     availability: 'Dostępny w pracowni',
     image: '/src/assets/images/est_local_1794638125069.jpg',
@@ -135,13 +157,13 @@ export const JEWELRY_COLLECTION: JewelryPiece[] = [
   },
   {
     id: 'soliter-mokotow-585',
+    catalogNumber: 'JW-003',
     name: 'Soliter „Mokotów” z brylantem',
     category: 'Zaręczynowe',
     metal: 'Złoto żółte 585',
     gemstone: 'Diament / Brylant',
     gemstoneSpecs: 'Brylant 0,55 ct · czystość VS1 · barwa F · certyfikat GIA',
     weightGrams: '3,40 g',
-    pricePLN: 7400,
     leadTime: '10–14 dni roboczych',
     availability: 'Dostępny w pracowni',
     image: '/src/assets/images/ring_diamond_gold_1794550927289.jpg',
@@ -152,13 +174,13 @@ export const JEWELRY_COLLECTION: JewelryPiece[] = [
   },
   {
     id: 'ceylon-sapphire-pt950',
+    catalogNumber: 'JW-004',
     name: 'Pierścionek „Odyńca” z szafirem cejlońskim',
     category: 'Zaręczynowe',
     metal: 'Platyna 950',
     gemstone: 'Szafir',
     gemstoneSpecs: 'Szafir naturalny 1,45 ct (szlif owalny) + 2 brylanty bagietkowe 0,24 ct',
     weightGrams: '5,10 g',
-    pricePLN: 11800,
     leadTime: '14–21 dni roboczych',
     availability: 'Pojedynczy egzemplarz',
     image: '/src/assets/images/ring_sapphire_whitegold_1794550925514.jpg',
@@ -169,13 +191,13 @@ export const JEWELRY_COLLECTION: JewelryPiece[] = [
   },
   {
     id: 'bezel-emerald-rose585',
+    catalogNumber: 'JW-005',
     name: 'Pierścionek „Szmaragdowy Kadr”',
     category: 'Pierścionki',
     metal: 'Złoto różowe 585',
     gemstone: 'Szmaragd',
     gemstoneSpecs: 'Szmaragd kolumbijski 1,10 ct · szlif szmaragdowy',
     weightGrams: '4,25 g',
-    pricePLN: 8900,
     leadTime: '14 dni roboczych',
     availability: 'Na zamówienie',
     image: '/src/assets/images/ring_emerald_rosegold_1794550927652.jpg',
@@ -186,13 +208,13 @@ export const JEWELRY_COLLECTION: JewelryPiece[] = [
   },
   {
     id: 'naszyjnik-soliter-bezel',
+    catalogNumber: 'JW-006',
     name: 'Naszyjnik „Światło” z diamentem w oprawie pełnej',
     category: 'Naszyjniki',
     metal: 'Złoto żółte 585',
     gemstone: 'Diament / Brylant',
     gemstoneSpecs: 'Brylant 0,28 ct · barwa G · czystość SI1',
     weightGrams: '2,65 g',
-    pricePLN: 3600,
     leadTime: '7–10 dni roboczych',
     availability: 'Dostępny w pracowni',
     image: '/src/assets/images/necklace_solitaire_gold_1794550928315.jpg',
@@ -203,13 +225,13 @@ export const JEWELRY_COLLECTION: JewelryPiece[] = [
   },
   {
     id: 'naszyjnik-tanzanit-biale',
+    catalogNumber: 'JW-007',
     name: 'Naszyjnik „Kropla Tanzanitu”',
     category: 'Naszyjniki',
     metal: 'Złoto białe 585',
     gemstone: 'Tanzanit',
     gemstoneSpecs: 'Tanzanit naturalny 1,80 ct (łezka) + brylanty w krawatce 0,08 ct',
     weightGrams: '3,80 g',
-    pricePLN: 6200,
     leadTime: '12–14 dni roboczych',
     availability: 'Pojedynczy egzemplarz',
     image: '/src/assets/images/necklace_tanzanite_platinum_1794550928343.jpg',
@@ -220,13 +242,13 @@ export const JEWELRY_COLLECTION: JewelryPiece[] = [
   },
   {
     id: 'naszyjnik-perla-slodkowodna',
+    catalogNumber: 'JW-008',
     name: 'Naszyjnik „Perła Wołoska”',
     category: 'Naszyjniki',
     metal: 'Złoto żółte 585',
     gemstone: 'Perła naturalna',
     gemstoneSpecs: 'Perła słodkowodna klasy AAA · średnica 10,5 mm',
     weightGrams: '3,95 g',
-    pricePLN: 2950,
     leadTime: '5–7 dni roboczych',
     availability: 'Dostępny w pracowni',
     image: '/src/assets/images/necklace_pearl_gold_1794550928847.jpg',
@@ -236,13 +258,13 @@ export const JEWELRY_COLLECTION: JewelryPiece[] = [
   },
   {
     id: 'pierscionek-srebro-mlotkowane',
+    catalogNumber: 'JW-009',
     name: 'Pierścionek „Faktura Ręki” bez kamienia',
     category: 'Pierścionki',
     metal: 'Srebro 925',
     gemstone: 'Bez kamienia',
     gemstoneSpecs: 'Ręcznie młotkowana powierzchnia satynowa · szerokość 4,5 mm',
     weightGrams: '4,80 g',
-    pricePLN: 680,
     leadTime: '5 dni roboczych',
     availability: 'Dostępny w pracowni',
     image: '/src/assets/images/hero_atelier_showcase_1794550928029.jpg',
@@ -252,13 +274,13 @@ export const JEWELRY_COLLECTION: JewelryPiece[] = [
   },
   {
     id: 'pierscionek-biale-zloto-diament',
+    catalogNumber: 'JW-010',
     name: 'Pierścionek „Harmonia” w białym złocie',
     category: 'Pierścionki',
     metal: 'Złoto białe 585',
     gemstone: 'Diament / Brylant',
     gemstoneSpecs: 'Brylant 0,40 ct · czystość VVS2 · barwa E',
     weightGrams: '3,60 g',
-    pricePLN: 6100,
     leadTime: '10–14 dni roboczych',
     availability: 'Na zamówienie',
     image: '/src/assets/images/ring_diamond_gold_1794550927289.jpg',

@@ -18,8 +18,10 @@ import {
 import { extract3dEmbedUrl } from '../lib/embed3d';
 import {
   GEMSTONE_TYPES,
+  getCatalogNumber,
   mergeProductCategories,
   PRECIOUS_METALS,
+  suggestNextCatalogNumber,
 } from '../data/jewelry';
 import type {
   GemstoneType,
@@ -174,7 +176,7 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
   const [prodGemstone, setProdGemstone] = useState<GemstoneType>('Diament / Brylant');
   const [prodSpecs, setProdSpecs] = useState('');
   const [prodWeight, setProdWeight] = useState('');
-  const [prodPrice, setProdPrice] = useState('');
+  const [prodCatalogNumber, setProdCatalogNumber] = useState('');
   const [prodLeadTime, setProdLeadTime] = useState('10–14 dni roboczych');
   const [prodAvailability, setProdAvailability] =
     useState<JewelryPiece['availability']>('Dostępny w pracowni');
@@ -289,7 +291,7 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
     setProdGemstone('Diament / Brylant');
     setProdSpecs('');
     setProdWeight('');
-    setProdPrice('');
+    setProdCatalogNumber(suggestNextCatalogNumber(products));
     setProdLeadTime('10–14 dni roboczych');
     setProdAvailability('Dostępny w pracowni');
     setProdNote('');
@@ -299,7 +301,7 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
     setShow3dPreview(false);
   };
 
-  const startEditProduct = (item: JewelryPiece) => {
+  const startEditProduct = (item: JewelryPiece, index?: number) => {
     clearMessages();
     setEditingId(item.id);
     setProdName(item.name);
@@ -308,7 +310,7 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
     setProdGemstone(item.gemstone);
     setProdSpecs(item.gemstoneSpecs);
     setProdWeight(item.weightGrams);
-    setProdPrice(String(item.pricePLN));
+    setProdCatalogNumber(getCatalogNumber(item, index));
     setProdLeadTime(item.leadTime);
     setProdAvailability(item.availability);
     setProdNote(item.craftDetails || item.shortNote);
@@ -342,13 +344,13 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
     setSaving(true);
     try {
       const result = await saveProductData(verifiedPin, isEditing ? editingId : null, {
+        catalogNumber: prodCatalogNumber.trim() || suggestNextCatalogNumber(products),
         name: prodName,
         category: prodCategory,
         metal: prodMetal,
         gemstone: prodGemstone,
         gemstoneSpecs: prodSpecs || prodGemstone,
         weightGrams: prodWeight || '—',
-        pricePLN: Number(prodPrice),
         leadTime: prodLeadTime,
         availability: prodAvailability,
         shortNote: prodNote,
@@ -993,7 +995,10 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
                           <div className="min-w-0">
                             <p className="text-sm font-medium text-[#FAF9F6] truncate">{item.name}</p>
                             <p className="text-xs text-[#A8A29E] truncate tabular-nums">
-                              {item.category} · {item.metal} · {item.pricePLN} zł
+                              <span className="text-[#C8A97E] font-medium">
+                                Nr kat. {getCatalogNumber(item, products.indexOf(item))}
+                              </span>{' '}
+                              · {item.category} · {item.metal}
                               {item.model3dUrl ? ' · Model 3D' : ''}
                             </p>
                           </div>
@@ -1001,7 +1006,7 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
                         <div className="flex items-center gap-2 shrink-0">
                           <button
                             type="button"
-                            onClick={() => startEditProduct(item)}
+                            onClick={() => startEditProduct(item, products.indexOf(item))}
                             className="inline-flex items-center gap-1 border border-white/15 bg-[#111113] px-3 py-1.5 text-xs text-[#FAF9F6] hover:border-[#C8A97E] transition-colors cursor-pointer"
                           >
                             <Pencil className="h-3.5 w-3.5 text-[#C8A97E]" aria-hidden="true" />
@@ -1080,13 +1085,13 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
                         />
                       </div>
                       <div>
-                        <label className={LABEL_CLASS}>Cena (PLN) *</label>
+                        <label className={LABEL_CLASS}>Numer katalogowy *</label>
                         <input
-                          type="number"
-                          min="1"
+                          type="text"
                           required
-                          value={prodPrice}
-                          onChange={(e) => setProdPrice(e.target.value)}
+                          value={prodCatalogNumber}
+                          onChange={(e) => setProdCatalogNumber(e.target.value)}
+                          placeholder="np. JW-011"
                           className={`${INPUT_CLASS} tabular-nums`}
                         />
                       </div>

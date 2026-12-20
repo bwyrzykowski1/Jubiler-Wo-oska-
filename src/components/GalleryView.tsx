@@ -2,6 +2,10 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
   Box,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Copy,
   Gem,
   Image as ImageIcon,
   Maximize2,
@@ -12,6 +16,7 @@ import {
 } from 'lucide-react';
 import {
   GEMSTONE_TYPES,
+  getCatalogNumber,
   mergeProductCategories,
   PRECIOUS_METALS,
 } from '../data/jewelry';
@@ -44,14 +49,7 @@ interface GalleryViewProps {
   onNavigatePricing: () => void;
 }
 
-type SortOrder = 'newest' | 'price-asc' | 'price-desc';
-
-const formatPrice = (price: number) =>
-  new Intl.NumberFormat('pl-PL', {
-    style: 'currency',
-    currency: 'PLN',
-    maximumFractionDigits: 0,
-  }).format(price);
+type SortOrder = 'newest' | 'code-asc' | 'code-desc';
 
 export const GalleryView: React.FC<GalleryViewProps> = ({
   products,
@@ -81,6 +79,7 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [modalZoomActive, setModalZoomActive] = useState(false);
   const [modalZoomOrigin, setModalZoomOrigin] = useState({ x: 50, y: 50 });
+  const [copiedModalCode, setCopiedModalCode] = useState(false);
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
   const isHeroSvg =
     /\.svg(\?.*)?$/i.test(heroContent.image) ||
@@ -120,19 +119,6 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
     setModalZoomActive(false);
   };
 
-  useEffect(() => {
-    if (!activePiece || lightboxIndex !== null) return;
-    const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setActivePiece(null);
-        setModalMediaMode('photo');
-        setModalZoomActive(false);
-      }
-    };
-    window.addEventListener('keydown', handleEscape);
-    return () => window.removeEventListener('keydown', handleEscape);
-  }, [activePiece, lightboxIndex]);
-
   const count3dModels = useMemo(
     () => products.filter((item) => Boolean(item.model3dUrl)).length,
     [products]
@@ -152,14 +138,46 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
       return catMatch && metalMatch && gemMatch && model3dMatch;
     });
 
-    if (sortOrder === 'price-asc') {
-      return [...filtered].sort((a, b) => a.pricePLN - b.pricePLN);
+    if (sortOrder === 'code-asc') {
+      return [...filtered].sort((a, b) =>
+        getCatalogNumber(a).localeCompare(getCatalogNumber(b), 'pl', { numeric: true })
+      );
     }
-    if (sortOrder === 'price-desc') {
-      return [...filtered].sort((a, b) => b.pricePLN - a.pricePLN);
+    if (sortOrder === 'code-desc') {
+      return [...filtered].sort((a, b) =>
+        getCatalogNumber(b).localeCompare(getCatalogNumber(a), 'pl', { numeric: true })
+      );
     }
     return [...filtered].sort((a, b) => Number(Boolean(b.isNew)) - Number(Boolean(a.isNew)));
   }, [products, selectedCategory, selectedMetal, selectedGemstone, only3dModels, sortOrder]);
+
+  useEffect(() => {
+    if (!activePiece || lightboxIndex !== null) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setActivePiece(null);
+        setModalMediaMode('photo');
+        setModalZoomActive(false);
+      } else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+        const list = filteredItems.length > 0 ? filteredItems : products;
+        if (list.length <= 1) return;
+        const idx = list.findIndex((item) => item.id === activePiece.id);
+        if (idx === -1) return;
+        const delta = event.key === 'ArrowRight' ? 1 : -1;
+        const nextPiece = list[(idx + delta + list.length) % list.length];
+        setActivePiece(nextPiece);
+        setModalMediaMode((prev) => (prev === '3d' && nextPiece.model3dUrl ? '3d' : 'photo'));
+        setModalZoomActive(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [activePiece, lightboxIndex, filteredItems, products]);
 
   const hasActiveFilters =
     selectedCategory !== 'Wszystkie' ||
@@ -457,8 +475,8 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
                 className="h-11 w-full border border-white/14 bg-[#111113] px-3 text-sm text-[#FAF9F6] focus:border-[#C8A97E] focus:outline-none"
               >
                 <option value="newest">Najnowsze wzory</option>
-                <option value="price-asc">Cena: od najniższej</option>
-                <option value="price-desc">Cena: od najwyższej</option>
+                <option value="code-asc">Nr katalogowy: rosnąco</option>
+                <option value="code-desc">Nr katalogowy: malejąco</option>
               </select>
             </div>
 
@@ -580,8 +598,8 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
 
                       <div className="mt-auto pt-5">
                         <div className="flex items-baseline justify-between border-t border-white/10 pt-3.5">
-                          <span className="text-[15px] font-semibold text-[#FAF9F6] tabular-nums">
-                            {formatPrice(piece.pricePLN)}
+                          <span className="text-[13px] font-semibold tracking-[0.04em] text-[#FAF9F6] tabular-nums">
+                            Nr kat. {getCatalogNumber(piece, idx)}
                           </span>
                           <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#C8A97E] group-hover:underline">
                             {has3d && <Box className="h-3.5 w-3.5" aria-hidden="true" />}
@@ -669,210 +687,295 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
         </div>
       </section>
 
-      {/* Dark Boutique Product Detail Modal */}
-      {activePiece && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="modal-piece-title"
-          onClick={closePieceModal}
-        >
+      {/* Dark Boutique Product Detail Modal (Compact Preferred Layout + Prev/Next Switching) */}
+      {activePiece && (() => {
+        const browseList = filteredItems.length > 0 ? filteredItems : products;
+        const currentModalIdx = browseList.findIndex((item) => item.id === activePiece.id);
+        const canBrowse = browseList.length > 1 && currentModalIdx !== -1;
+        const activeCatalogNumber = getCatalogNumber(
+          activePiece,
+          currentModalIdx >= 0 ? currentModalIdx : 0
+        );
+
+        const stepPiece = (delta: number) => {
+          if (!canBrowse) return;
+          const next = browseList[(currentModalIdx + delta + browseList.length) % browseList.length];
+          setActivePiece(next);
+          setModalMediaMode((prev) => (prev === '3d' && next.model3dUrl ? '3d' : 'photo'));
+          setModalZoomActive(false);
+          setCopiedModalCode(false);
+        };
+
+        const copyActiveCode = () => {
+          if (navigator.clipboard?.writeText) {
+            navigator.clipboard.writeText(activeCatalogNumber).catch(() => {});
+          }
+          setCopiedModalCode(true);
+          window.setTimeout(() => setCopiedModalCode(false), 2000);
+        };
+
+        return (
           <div
-            className={`max-h-[92vh] w-full overflow-y-auto bg-[#18181B] border border-white/15 shadow-2xl transition-all ${
-              activePiece.model3dUrl && modalMediaMode === '3d' ? 'max-w-5xl' : 'max-w-3xl'
-            }`}
-            onClick={(e) => e.stopPropagation()}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/78 p-4 backdrop-blur-xs"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="modal-piece-title"
+            onClick={closePieceModal}
           >
-            <div className="grid md:grid-cols-12">
-              <div
-                className={`flex flex-col bg-[#111113] ${
-                  activePiece.model3dUrl && modalMediaMode === '3d'
-                    ? 'md:col-span-7'
-                    : 'md:col-span-6'
-                }`}
-              >
-                {activePiece.model3dUrl && (
-                  <div
-                    className="flex items-center justify-between gap-2 border-b border-white/10 bg-[#141416] px-3 py-2"
-                    role="tablist"
-                    aria-label="Tryb podglądu biżuterii"
-                  >
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        role="tab"
-                        aria-selected={modalMediaMode === 'photo'}
-                        onClick={() => {
-                          setModalMediaMode('photo');
-                          setModalZoomActive(false);
-                        }}
-                        className={`inline-flex items-center gap-1.5 border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-                          modalMediaMode === 'photo'
-                            ? 'border-[#C8A97E] bg-[#C8A97E] text-[#111113] font-semibold'
-                            : 'border-white/14 bg-[#18181B] text-[#C7C1B5] hover:text-[#FAF9F6]'
-                        }`}
-                      >
-                        <ImageIcon className="h-3.5 w-3.5" aria-hidden="true" />
-                        Zdjęcie
-                      </button>
-                      <button
-                        type="button"
-                        role="tab"
-                        aria-selected={modalMediaMode === '3d'}
-                        onClick={() => {
-                          setModalMediaMode('3d');
-                          setModalZoomActive(false);
-                        }}
-                        className={`inline-flex items-center gap-1.5 border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-                          modalMediaMode === '3d'
-                            ? 'border-[#C8A97E] bg-[#C8A97E] text-[#111113] font-semibold'
-                            : 'border-white/14 bg-[#18181B] text-[#C7C1B5] hover:text-[#FAF9F6]'
-                        }`}
-                      >
-                        <Box className="h-3.5 w-3.5" aria-hidden="true" />
-                        Wizualizacja 3D
-                      </button>
-                    </div>
-                    {modalMediaMode === '3d' && (
-                      <span className="hidden sm:inline text-[11px] text-[#A39D92]">
-                        Obracaj i przybliżaj model
-                      </span>
-                    )}
-                  </div>
-                )}
-
-                {activePiece.model3dUrl && modalMediaMode === '3d' ? (
-                  <div className="aspect-[4/3] min-h-[320px] md:min-h-[460px] w-full flex-1 bg-[#0B0B0D]">
-                    <iframe
-                      src={activePiece.model3dUrl}
-                      title={`${activePiece.name} — wizualizacja 3D`}
-                      allow="camera; autoplay; clipboard-write; fullscreen; xr-spatial-tracking; web-share"
-                      allowFullScreen
-                      loading="lazy"
-                      className="h-full w-full border-0"
-                    />
-                  </div>
-                ) : (
-                  <div
-                    onPointerMove={handleModalImagePointerMove}
-                    onPointerLeave={() => setModalZoomActive(false)}
-                    onClick={() => openLightboxForPiece(activePiece)}
-                    role="button"
-                    tabIndex={0}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        openLightboxForPiece(activePiece);
-                      }
-                    }}
-                    aria-label={`Otwórz powiększenie zdjęcia: ${activePiece.name}`}
-                    className="group/zoom relative aspect-[4/3] md:h-full w-full flex-1 overflow-hidden bg-[#111113] cursor-zoom-in focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#C8A97E]"
-                  >
-                    <img
-                      src={resolveMediaUrl(activePiece.image)}
-                      alt={activePiece.name}
-                      referrerPolicy="no-referrer"
-                      style={{
-                        transformOrigin: `${modalZoomOrigin.x}% ${modalZoomOrigin.y}%`,
-                        transform: modalZoomActive ? 'scale(2.15)' : 'scale(1)',
-                      }}
-                      className="h-full w-full object-cover transition-transform duration-200 ease-out will-change-transform"
-                    />
+            <div
+              className={`max-h-[92vh] w-full overflow-y-auto bg-[#18181B] border border-white/15 shadow-2xl transition-all ${
+                activePiece.model3dUrl && modalMediaMode === '3d' ? 'max-w-5xl' : 'max-w-3xl'
+              }`}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="grid md:grid-cols-12">
+                <div
+                  className={`flex flex-col bg-[#111113] ${
+                    activePiece.model3dUrl && modalMediaMode === '3d'
+                      ? 'md:col-span-7'
+                      : 'md:col-span-6'
+                  }`}
+                >
+                  {activePiece.model3dUrl && (
                     <div
-                      className={`pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 bg-gradient-to-t from-black/75 via-black/30 to-transparent px-4 pb-3 pt-10 transition-opacity duration-200 ${
-                        modalZoomActive ? 'opacity-0' : 'opacity-100'
-                      }`}
+                      className="flex items-center justify-between gap-2 border-b border-white/10 bg-[#141416] px-3 py-2"
+                      role="tablist"
+                      aria-label="Tryb podglądu biżuterii"
                     >
-                      <span className="hidden md:inline text-[11px] font-medium text-white/90">
-                        Najedź, aby obejrzeć detale · Kliknij na pełny ekran
-                      </span>
-                      <span className="md:hidden text-[11px] font-medium text-white/90">
-                        Dotknij, aby powiększyć
-                      </span>
-                      <span className="inline-flex items-center gap-1.5 border border-[#C8A97E]/50 bg-[#111113]/75 px-2.5 py-1 text-[11px] font-medium text-[#FAF9F6] whitespace-nowrap shrink-0">
-                        <Maximize2 className="h-3 w-3 text-[#C8A97E]" aria-hidden="true" />
-                        Powiększ
-                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          role="tab"
+                          aria-selected={modalMediaMode === 'photo'}
+                          onClick={() => {
+                            setModalMediaMode('photo');
+                            setModalZoomActive(false);
+                          }}
+                          className={`inline-flex items-center gap-1.5 border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                            modalMediaMode === 'photo'
+                              ? 'border-[#C8A97E] bg-[#C8A97E] text-[#111113] font-semibold'
+                              : 'border-white/14 bg-[#18181B] text-[#C7C1B5] hover:text-[#FAF9F6]'
+                          }`}
+                        >
+                          <ImageIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                          Zdjęcie
+                        </button>
+                        <button
+                          type="button"
+                          role="tab"
+                          aria-selected={modalMediaMode === '3d'}
+                          onClick={() => {
+                            setModalMediaMode('3d');
+                            setModalZoomActive(false);
+                          }}
+                          className={`inline-flex items-center gap-1.5 border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                            modalMediaMode === '3d'
+                              ? 'border-[#C8A97E] bg-[#C8A97E] text-[#111113] font-semibold'
+                              : 'border-white/14 bg-[#18181B] text-[#C7C1B5] hover:text-[#FAF9F6]'
+                          }`}
+                        >
+                          <Box className="h-3.5 w-3.5" aria-hidden="true" />
+                          Wizualizacja 3D
+                        </button>
+                      </div>
+                      {modalMediaMode === '3d' && (
+                        <span className="hidden sm:inline text-[11px] text-[#A39D92]">
+                          Obracaj i przybliżaj model
+                        </span>
+                      )}
                     </div>
-                  </div>
-                )}
-              </div>
+                  )}
 
-              <div
-                className={`p-6 md:p-8 flex flex-col justify-between ${
-                  activePiece.model3dUrl && modalMediaMode === '3d'
-                    ? 'md:col-span-5'
-                    : 'md:col-span-6'
-                }`}
-              >
-                <div>
-                  <div className="flex items-start justify-between gap-4">
-                    <p className="text-xs text-[#C8A97E] font-medium">
-                      {activePiece.category} · {activePiece.availability}
-                    </p>
-                    <button
-                      type="button"
-                      onClick={closePieceModal}
-                      aria-label="Zamknij podgląd wzoru"
-                      className="p-1 text-[#A39D92] hover:text-[#FAF9F6] cursor-pointer"
+                  {activePiece.model3dUrl && modalMediaMode === '3d' ? (
+                    <div className="aspect-[4/3] min-h-[320px] md:min-h-[460px] w-full flex-1 bg-[#0B0B0D]">
+                      <iframe
+                        src={activePiece.model3dUrl}
+                        title={`${activePiece.name} — wizualizacja 3D`}
+                        allow="camera; autoplay; clipboard-write; fullscreen; xr-spatial-tracking; web-share"
+                        allowFullScreen
+                        loading="lazy"
+                        className="h-full w-full border-0"
+                      />
+                    </div>
+                  ) : (
+                    <div
+                      onPointerMove={handleModalImagePointerMove}
+                      onPointerLeave={() => setModalZoomActive(false)}
+                      onClick={() => openLightboxForPiece(activePiece)}
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          openLightboxForPiece(activePiece);
+                        }
+                      }}
+                      aria-label={`Otwórz powiększenie zdjęcia: ${activePiece.name}`}
+                      className="group/zoom relative aspect-[4/3] md:h-full w-full flex-1 overflow-hidden bg-[#111113] cursor-zoom-in focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#C8A97E]"
                     >
-                      <X className="h-5 w-5" />
-                    </button>
-                  </div>
-
-                  <h3
-                    id="modal-piece-title"
-                    className="mt-2 text-2xl md:text-3xl font-medium text-[#FAF9F6]"
-                  >
-                    {activePiece.name}
-                  </h3>
-
-                  <p className="mt-2 text-xl font-semibold text-[#C8A97E] tabular-nums">
-                    {formatPrice(activePiece.pricePLN)}
-                  </p>
-
-                  <p className="mt-4 text-sm text-[#C7C1B5] leading-relaxed">
-                    {activePiece.craftDetails}
-                  </p>
-
-                  <dl className="mt-6 divide-y divide-white/10 border-y border-white/10 text-xs">
-                    <div className="flex justify-between py-2.5 gap-4">
-                      <dt className="text-[#A39D92]">Kruszec</dt>
-                      <dd className="font-medium text-[#FAF9F6] text-right">{activePiece.metal}</dd>
+                      <img
+                        src={resolveMediaUrl(activePiece.image)}
+                        alt={activePiece.name}
+                        referrerPolicy="no-referrer"
+                        style={{
+                          transformOrigin: `${modalZoomOrigin.x}% ${modalZoomOrigin.y}%`,
+                          transform: modalZoomActive ? 'scale(2.15)' : 'scale(1)',
+                        }}
+                        className="h-full w-full object-cover transition-transform duration-200 ease-out will-change-transform"
+                      />
+                      <div
+                        className={`pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 bg-gradient-to-t from-black/75 via-black/30 to-transparent px-4 pb-3 pt-10 transition-opacity duration-200 ${
+                          modalZoomActive ? 'opacity-0' : 'opacity-100'
+                        }`}
+                      >
+                        <span className="hidden md:inline text-[11px] font-medium text-white/90">
+                          Najedź, aby obejrzeć detale · Kliknij na pełny ekran
+                        </span>
+                        <span className="md:hidden text-[11px] font-medium text-white/90">
+                          Dotknij, aby powiększyć
+                        </span>
+                        <span className="inline-flex items-center gap-1.5 border border-[#C8A97E]/50 bg-[#111113]/75 px-2.5 py-1 text-[11px] font-medium text-[#FAF9F6] whitespace-nowrap shrink-0">
+                          <Maximize2 className="h-3 w-3 text-[#C8A97E]" aria-hidden="true" />
+                          Powiększ
+                        </span>
+                      </div>
                     </div>
-                    <div className="flex justify-between py-2.5 gap-4">
-                      <dt className="text-[#A39D92]">Kamień</dt>
-                      <dd className="font-medium text-[#FAF9F6] text-right">{activePiece.gemstoneSpecs}</dd>
-                    </div>
-                    <div className="flex justify-between py-2.5 gap-4">
-                      <dt className="text-[#A39D92]">Masa wyrobu</dt>
-                      <dd className="font-medium text-[#FAF9F6] tabular-nums">{activePiece.weightGrams}</dd>
-                    </div>
-                    <div className="flex justify-between py-2.5 gap-4">
-                      <dt className="text-[#A39D92]">Czas wykonania</dt>
-                      <dd className="font-medium text-[#FAF9F6] tabular-nums">{activePiece.leadTime}</dd>
-                    </div>
-                  </dl>
+                  )}
                 </div>
 
-                <div className="mt-6 flex flex-col gap-2.5">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      closePieceModal();
-                      onContactAboutPiece();
-                    }}
-                    className="w-full bg-[#C8A97E] py-3 text-xs font-semibold text-[#111113] transition-colors duration-200 hover:bg-[#D8BC95] cursor-pointer"
-                  >
-                    Kontakt telefoniczny w sprawie tego wzoru
-                  </button>
+                <div
+                  className={`p-6 md:p-8 flex flex-col justify-between ${
+                    activePiece.model3dUrl && modalMediaMode === '3d'
+                      ? 'md:col-span-5'
+                      : 'md:col-span-6'
+                  }`}
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-3">
+                      <p className="text-xs text-[#C8A97E] font-medium truncate">
+                        {activePiece.category} · {activePiece.availability}
+                      </p>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {canBrowse && (
+                          <div className="flex items-center border border-white/12 bg-[#111113]">
+                            <button
+                              type="button"
+                              onClick={() => stepPiece(-1)}
+                              aria-label="Poprzedni wyrób"
+                              title="Poprzedni wyrób"
+                              className="flex h-7 w-7 items-center justify-center text-[#C7C1B5] transition-colors hover:bg-white/10 hover:text-[#FAF9F6] cursor-pointer"
+                            >
+                              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                            </button>
+                            <span className="px-1.5 text-[11px] text-[#A39D92] tabular-nums">
+                              {currentModalIdx + 1}/{browseList.length}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => stepPiece(1)}
+                              aria-label="Następny wyrób"
+                              title="Następny wyrób"
+                              className="flex h-7 w-7 items-center justify-center text-[#C7C1B5] transition-colors hover:bg-white/10 hover:text-[#FAF9F6] cursor-pointer"
+                            >
+                              <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                            </button>
+                          </div>
+                        )}
+                        <button
+                          type="button"
+                          onClick={closePieceModal}
+                          aria-label="Zamknij podgląd wzoru"
+                          className="p-1 text-[#A39D92] hover:text-[#FAF9F6] cursor-pointer"
+                        >
+                          <X className="h-5 w-5" />
+                        </button>
+                      </div>
+                    </div>
+
+                    <h3
+                      id="modal-piece-title"
+                      className="mt-2.5 text-2xl md:text-3xl font-medium text-[#FAF9F6]"
+                    >
+                      {activePiece.name}
+                    </h3>
+
+                    <div className="mt-2.5 flex flex-wrap items-center gap-2.5">
+                      <span className="text-sm font-semibold tracking-[0.04em] text-[#C8A97E] tabular-nums">
+                        Nr katalogowy: {activeCatalogNumber}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={copyActiveCode}
+                        className="inline-flex items-center gap-1 border border-white/14 bg-[#111113] px-2 py-0.5 text-[11px] text-[#C7C1B5] transition-colors hover:border-[#C8A97E] hover:text-[#FAF9F6] cursor-pointer"
+                      >
+                        {copiedModalCode ? (
+                          <>
+                            <Check className="h-3 w-3 text-[#C8A97E]" aria-hidden="true" />
+                            <span>Skopiowano</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="h-3 w-3" aria-hidden="true" />
+                            <span>Kopiuj nr</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+
+                    <p className="mt-4 text-sm text-[#C7C1B5] leading-relaxed">
+                      {activePiece.craftDetails}
+                    </p>
+
+                    <dl className="mt-6 divide-y divide-white/10 border-y border-white/10 text-xs">
+                      <div className="flex justify-between py-2.5 gap-4">
+                        <dt className="text-[#A39D92]">Nr katalogowy</dt>
+                        <dd className="font-semibold text-[#C8A97E] tabular-nums">
+                          {activeCatalogNumber}
+                        </dd>
+                      </div>
+                      <div className="flex justify-between py-2.5 gap-4">
+                        <dt className="text-[#A39D92]">Kruszec</dt>
+                        <dd className="font-medium text-[#FAF9F6] text-right">{activePiece.metal}</dd>
+                      </div>
+                      <div className="flex justify-between py-2.5 gap-4">
+                        <dt className="text-[#A39D92]">Kamień</dt>
+                        <dd className="font-medium text-[#FAF9F6] text-right">
+                          {activePiece.gemstoneSpecs}
+                        </dd>
+                      </div>
+                      <div className="flex justify-between py-2.5 gap-4">
+                        <dt className="text-[#A39D92]">Masa wyrobu</dt>
+                        <dd className="font-medium text-[#FAF9F6] tabular-nums">
+                          {activePiece.weightGrams}
+                        </dd>
+                      </div>
+                      <div className="flex justify-between py-2.5 gap-4">
+                        <dt className="text-[#A39D92]">Czas wykonania</dt>
+                        <dd className="font-medium text-[#FAF9F6] tabular-nums">
+                          {activePiece.leadTime}
+                        </dd>
+                      </div>
+                    </dl>
+                  </div>
+
+                  <div className="mt-6 flex flex-col gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        closePieceModal();
+                        onContactAboutPiece();
+                      }}
+                      className="w-full bg-[#C8A97E] py-3 text-xs font-semibold text-[#111113] transition-colors duration-200 hover:bg-[#D8BC95] cursor-pointer"
+                    >
+                      Zapytaj o wycenę (podaj nr {activeCatalogNumber})
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* Fullscreen Image Lightbox */}
       {lightboxIndex !== null && filteredItems[lightboxIndex] && (

@@ -1,4 +1,4 @@
-import { JEWELRY_COLLECTION } from '../data/jewelry';
+import { JEWELRY_COLLECTION, suggestNextCatalogNumber } from '../data/jewelry';
 import type { JewelryPiece } from '../data/jewelry';
 import { DEFAULT_SITE_CONTENT, mergeSiteContentWithDefaults } from '../data/workshop';
 import type { SiteContent } from '../data/workshop';
@@ -200,13 +200,16 @@ export async function saveProductData(
         : prev.model3dUrl;
     const updated: JewelryPiece = {
       ...prev,
+      catalogNumber:
+        payload.catalogNumber !== undefined
+          ? payload.catalogNumber.trim() || prev.catalogNumber
+          : prev.catalogNumber,
       name: payload.name?.trim() || prev.name,
       category: payload.category?.trim() || prev.category,
       metal: payload.metal || prev.metal,
       gemstone: payload.gemstone || prev.gemstone,
       gemstoneSpecs: payload.gemstoneSpecs ?? prev.gemstoneSpecs,
       weightGrams: payload.weightGrams ?? prev.weightGrams,
-      pricePLN: Number(payload.pricePLN) > 0 ? Math.round(Number(payload.pricePLN)) : prev.pricePLN,
       leadTime: payload.leadTime ?? prev.leadTime,
       availability: payload.availability || prev.availability,
       shortNote: payload.shortNote ?? prev.shortNote,
@@ -220,19 +223,19 @@ export async function saveProductData(
     return { ok: true };
   }
 
-  if (!payload.name?.trim() || !payload.imageDataUrl || !Number(payload.pricePLN)) {
-    return { ok: false, error: 'Podaj nazwę, zdjęcie i cenę wyrobu.' };
+  if (!payload.name?.trim() || !payload.imageDataUrl) {
+    return { ok: false, error: 'Podaj nazwę oraz zdjęcie wyrobu.' };
   }
 
   const newPiece: JewelryPiece = {
     id: `local-${Date.now()}`,
+    catalogNumber: payload.catalogNumber?.trim() || suggestNextCatalogNumber(current),
     name: payload.name.trim(),
     category: payload.category?.trim() || 'Pierścionki',
     metal: payload.metal || 'Złoto żółte 585',
     gemstone: payload.gemstone || 'Diament / Brylant',
     gemstoneSpecs: payload.gemstoneSpecs || payload.gemstone || 'Kamień naturalny',
     weightGrams: payload.weightGrams || '—',
-    pricePLN: Math.round(Number(payload.pricePLN)),
     leadTime: payload.leadTime || '10–14 dni roboczych',
     availability: payload.availability || 'Dostępny w pracowni',
     image: payload.imageDataUrl,

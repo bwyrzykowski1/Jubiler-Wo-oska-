@@ -509,10 +509,9 @@ async function createApp() {
 
     const name = String(body.name || '').trim();
     const imageDataUrl = String(body.imageDataUrl || '').trim();
-    const pricePLN = Number(body.pricePLN || 0);
 
-    if (!name || !imageDataUrl || !Number.isFinite(pricePLN) || pricePLN <= 0) {
-      res.status(400).json({ error: 'Podaj nazwę wzoru, zdjęcie oraz prawidłową cenę w PLN.' });
+    if (!name || !imageDataUrl) {
+      res.status(400).json({ error: 'Podaj nazwę wzoru oraz zdjęcie.' });
       return;
     }
 
@@ -530,6 +529,18 @@ async function createApp() {
       return;
     }
 
+    const catalog = getCatalog();
+    const requestedCode = String(body.catalogNumber || '').trim();
+    let maxCodeNum = catalog.length;
+    for (const item of catalog) {
+      const m = (item.catalogNumber || '').match(/(\d+)/);
+      if (m) {
+        const n = Number.parseInt(m[1], 10);
+        if (Number.isFinite(n) && n > maxCodeNum) maxCodeNum = n;
+      }
+    }
+    const catalogNumber = requestedCode || `JW-${String(maxCodeNum + 1).padStart(3, '0')}`;
+
     const category = String(body.category || '').trim() || 'Pierścionki';
     const metal = body.metal || 'Złoto żółte 585';
     const gemstone = body.gemstone || 'Diament / Brylant';
@@ -539,13 +550,13 @@ async function createApp() {
 
     const newProduct: JewelryPiece = {
       id,
+      catalogNumber,
       name,
       category,
       metal,
       gemstone,
       gemstoneSpecs: String(body.gemstoneSpecs || gemstone).trim(),
       weightGrams: String(body.weightGrams || '—').trim(),
-      pricePLN: Math.round(pricePLN),
       leadTime: String(body.leadTime || '10–14 dni roboczych').trim(),
       availability: body.availability || 'Dostępny w pracowni',
       image: savedImage,
@@ -555,7 +566,6 @@ async function createApp() {
       isNew: true,
     };
 
-    const catalog = getCatalog();
     writeJsonFile(CATALOG_FILE, [newProduct, ...catalog]);
 
     let pushDelivered = 0;
@@ -619,11 +629,6 @@ async function createApp() {
       nextImage = saved;
     }
 
-    const nextPrice =
-      body.pricePLN !== undefined && Number.isFinite(Number(body.pricePLN)) && Number(body.pricePLN) > 0
-        ? Math.round(Number(body.pricePLN))
-        : existing.pricePLN;
-
     let nextModel3dUrl = existing.model3dUrl;
     if (body.model3dUrl !== undefined) {
       const rawModel3d = String(body.model3dUrl || '').trim();
@@ -641,6 +646,10 @@ async function createApp() {
 
     const updated: JewelryPiece = {
       ...existing,
+      catalogNumber:
+        body.catalogNumber !== undefined
+          ? String(body.catalogNumber).trim() || existing.catalogNumber
+          : existing.catalogNumber,
       name: body.name !== undefined ? String(body.name).trim() || existing.name : existing.name,
       category:
         body.category !== undefined
@@ -652,7 +661,6 @@ async function createApp() {
         body.gemstoneSpecs !== undefined ? String(body.gemstoneSpecs).trim() : existing.gemstoneSpecs,
       weightGrams:
         body.weightGrams !== undefined ? String(body.weightGrams).trim() : existing.weightGrams,
-      pricePLN: nextPrice,
       leadTime: body.leadTime !== undefined ? String(body.leadTime).trim() : existing.leadTime,
       availability: body.availability || existing.availability,
       shortNote: body.shortNote !== undefined ? String(body.shortNote).trim() : existing.shortNote,
