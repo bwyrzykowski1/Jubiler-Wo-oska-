@@ -594,6 +594,8 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
                           <img
                             src={resolveMediaUrl(piecePhotos[0] || piece.image)}
                             alt={`${piece.name} — ${piece.metal}, ${piece.gemstone}`}
+                            loading="lazy"
+                            decoding="async"
                             referrerPolicy="no-referrer"
                             onError={() => setFailedImages((prev) => ({ ...prev, [piece.id]: true }))}
                             className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.035]"

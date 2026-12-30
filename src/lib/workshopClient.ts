@@ -25,8 +25,20 @@ const DEFAULT_PIN = '2026';
 
 let backendDetected: boolean | null = null;
 
+const STATIC_ONLY_HOSTS = new Set(['jubilerwoloska.pl', 'www.jubilerwoloska.pl']);
+
+function isKnownStaticHost(): boolean {
+  if (typeof window === 'undefined') return false;
+  const host = window.location.hostname.toLowerCase();
+  return STATIC_ONLY_HOSTS.has(host) || host.endsWith('.github.io');
+}
+
 export async function isBackendAvailable(): Promise<boolean> {
   if (backendDetected !== null) return backendDetected;
+  if (isKnownStaticHost()) {
+    backendDetected = false;
+    return false;
+  }
   try {
     const res = await fetch('./api/health', { cache: 'no-store' });
     const contentType = res.headers.get('content-type') || '';
