@@ -14,74 +14,74 @@ export const TAB_SEO_METADATA: Record<SeoTabId, TabSeoMetadata> = {
   galeria: {
     tab: 'galeria',
     path: '/',
-    title: 'Jubiler Wołoska — Galeria pierścionków i naszyjników',
+    title: 'Jubiler Wołoska — Naprawa biżuterii, Złotnik Warszawa Mokotów',
     description:
-      'Odkryj ręcznie kute pierścionki i naszyjniki ze złota 585, platyny i kamieni szlachetnych w pracowni Jubiler Wołoska na Mokotowie.',
-    ogTitle: 'Jubiler Wołoska — Galeria pierścionków i naszyjników',
+      'Jubiler Wołoska (Warszawa Mokotów, róg Wołoskiej i Odyńca, pawilon 7) — naprawa biżuterii, sprzedaż i usługi złotnicze. Złote i srebrne pierścionki, kolczyki, łańcuszki, bransoletki.',
+    ogTitle: 'Jubiler Wołoska — Naprawa biżuterii, Złotnik Warszawa Mokotów',
     ogDescription:
-      'Przeglądaj najnowsze wzory pierścionków zaręczynowych i naszyjników z brylantami, szafirami i szmaragdami według kruszcu i kamienia.',
+      'Naprawy jubilerskie, sprzedaż i usługi złotnicze w Warszawie na Mokotowie (róg Wołoskiej i Odyńca, pawilon 7). Złoto i srebro: pierścionki, kolczyki, łańcuszki, bransoletki i obrączki.',
     keywords:
-      'jubiler warszawa, pracownia jubilerska mokotów, pierścionki zaręczynowe, naszyjniki złoto 585, jubiler wołoska',
+      'jubiler warszawa, jubiler warszawa mokotów, złotnik warszawa, naprawa biżuterii warszawa, naprawa biżuterii warszawa mokotów, złoty łańcuszek, złoty pierścionek, kolczyki srebrne, złota bransoletka, srebrna bransoletka, bransoletki męskie srebrne, obrączki ślubne',
   },
   'o-pracowni': {
     tab: 'o-pracowni',
     path: '/o-pracowni',
-    title: 'Jubiler Wołoska — O pracowni, modelowaniu 3D i druku 3D',
+    title: 'Złotnik Warszawa Mokotów — Jubiler Wołoska | Złoto, srebro, 3D',
     description:
-      'Poznaj historię pracowni Jubiler Wołoska przy ul. Odyńca, techniki ręcznego złotnictwa, oprawę mikroskopową oraz modelowanie 3D i druk 3D biżuterii.',
-    ogTitle: 'Jubiler Wołoska — O pracowni, złotnictwie i druku 3D biżuterii',
+      'Pracownia złotnicza Jubiler Wołoska przy ul. Wołoskiej i Odyńca w Warszawie. Ręczne złotnictwo, naprawy jubilerskie, przeróbka złota, sprzedaż biżuterii ze złota i srebra oraz druk 3D.',
+    ogTitle: 'Jubiler Wołoska — Złotnik Warszawa Mokotów, złoto, srebro i druk 3D',
     ogDescription:
-      'Kameralny warsztat złotniczy na Mokotowie. Ręczne kucie, modelowanie 3D (CAD), druk 3D w wosku i żywicy oraz oprawa kamieni szlachetnych.',
+      'Kameralny warsztat złotniczy na Mokotowie. Naprawy biżuterii, wyroby ze złota i srebra, pierścionki zaręczynowe, obrączki ślubne, modelowanie 3D i druk 3D.',
     keywords:
-      'złotnik mokotów, modelowanie 3d biżuterii, druk 3d biżuterii warszawa, techniki jubilerskie, ręczne kucie złota',
+      'złotnik warszawa, złotnik mokotów, jubiler warszawa mokotów, przeróbka złota warszawa, pierścionek zaręczynowy, obrączki ślubne, druk 3d biżuterii warszawa',
   },
   cennik: {
     tab: 'cennik',
     path: '/cennik',
-    title: 'Jubiler Wołoska — Cennik usług złotniczych',
+    title: 'Naprawa biżuterii Warszawa Mokotów — Cennik | Jubiler Wołoska',
     description:
-      'Sprawdź orientacyjny cennik napraw złotniczych, lutowania, zmiany rozmiaru pierścionków oraz realizacji indywidualnych w pracowni Jubiler Wołoska.',
-    ogTitle: 'Jubiler Wołoska — Cennik usług złotniczych i napraw',
+      'Cennik napraw jubilerskich w Warszawie na Mokotowie: lutowanie złotego i srebrnego łańcuszka, naprawa bransoletki i kolczyków, zmiana rozmiaru pierścionka, rodowanie.',
+    ogTitle: 'Naprawa biżuterii i naprawy jubilerskie Warszawa Mokotów — Cennik',
     ogDescription:
-      'Orientacyjny cennik lutowania, rodowania, powiększania pierścionków oraz prac autorskich na Mokotowie.',
+      'Orientacyjny cennik napraw biżuterii ze złota i srebra: lutowanie łańcuszków, zmiana rozmiaru pierścionków, naprawa zapięć, rodowanie i grawerowanie.',
     keywords:
-      'cennik jubilera warszawa, naprawa biżuterii cena, zmiana rozmiaru pierścionka, lutowanie łańcuszka cena',
+      'naprawa biżuterii warszawa, naprawa biżuterii warszawa mokotów, jubiler naprawa biżuterii warszawa, naprawy jubilerskie warszawa, lutowanie łańcuszka warszawa, zmiana rozmiaru pierścionka',
   },
   opinie: {
     tab: 'opinie',
     path: '/opinie',
-    title: 'Jubiler Wołoska — Opinie klientów z Google Maps',
+    title: 'Jubiler Wołoska — Opinie klientów (Warszawa Mokotów)',
     description:
-      'Przeczytaj zweryfikowane opinie klientów o pracowni Jubiler Wołoska na Mokotowie pobierane bezpośrednio z wizytówki Google Maps.',
-    ogTitle: 'Jubiler Wołoska — Opinie klientów z Google Maps',
+      'Przeczytaj opinie klientów o pracowni Jubiler Wołoska na Mokotowie (ul. Wołoska / Odyńca) — naprawy jubilerskie, sprzedaż biżuterii ze złota i srebra oraz usługi złotnicze.',
+    ogTitle: 'Jubiler Wołoska — Opinie klientów (Warszawa Mokotów)',
     ogDescription:
-      'Sprawdź oceny i opinie klientów o naprawach złotniczych, biżuterii na zamówienie i modelowaniu 3D w pracowni Jubiler Wołoska.',
+      'Sprawdź opinie klientów o naprawach biżuterii, lutowaniu, zmianie rozmiaru pierścionków i biżuterii ze złota oraz srebra w pracowni Jubiler Wołoska.',
     keywords:
-      'jubiler wołoska opinie, dobry jubiler mokotów opinie, pracownia jubilerska warszawa opinie google',
+      'jubiler wołoska opinie, dobry jubiler mokotów opinie, polecany złotnik warszawa, naprawa biżuterii warszawa opinie',
   },
   dojazd: {
     tab: 'dojazd',
     path: '/dojazd',
-    title: 'Jubiler Wołoska — Dojazd i mapa pracowni Mokotów',
+    title: 'Dojazd — Jubiler Wołoska (Warszawa, ul. A. E. Odyńca, pawilon 7)',
     description:
-      'Wyznacz trasę w Google Maps do pracowni Jubiler Wołoska przy ul. Wołoskiej i Odyńca, pawilon 7 na Mokotowie w Warszawie.',
-    ogTitle: 'Jubiler Wołoska — Dojazd Google Maps na Mokotów',
+      'Wyznacz trasę w Google Maps do pracowni Jubiler Wołoska (Warszawa Mokotów, róg ul. Wołoskiej i Antoniego Edwarda Odyńca, pawilon 7, blisko metra Racławicka i Wierzbno).',
+    ogTitle: 'Dojazd do Jubiler Wołoska — Warszawa Mokotów, pawilon 7',
     ogDescription:
-      'Sprawdź wskazówki dojazdu komunikacją miejską lub samochodem do pawilonu nr 7 na rogu Wołoskiej i Odyńca w Warszawie.',
+      'Wskazówki dojazdu tramwajem, metrem M1 (Racławicka / Wierzbno) lub samochodem do pawilonu nr 7 na rogu Wołoskiej i Odyńca.',
     keywords:
-      'jubiler wołoska dojazd, jubiler odyńca pawilon 7, mapa pracowni jubilerskiej mokotów',
+      'jubiler wołoska warszawa antoniego edwarda odyńca, jubiler odyńca pawilon 7, jubiler bazarek wołoska, złotnik mokotów dojazd',
   },
   kontakt: {
     tab: 'kontakt',
     path: '/kontakt',
-    title: 'Jubiler Wołoska — Kontakt i telefon do jubilera',
+    title: 'Kontakt — Jubiler Wołoska Warszawa Mokotów (+48 502 579 001)',
     description:
-      'Skontaktuj się bezpośrednio z mistrzem złotnikiem pod numerem +48 502 579 001, potwierdź wizytę i omów naprawę lub projekt biżuterii.',
-    ogTitle: 'Jubiler Wołoska — Bezpośredni kontakt z pracownią',
+      'Skontaktuj się z pracownią Jubiler Wołoska (+48 502 579 001) w sprawie naprawy biżuterii, sprzedaży wyrobów ze złota i srebra lub projektu na zamówienie. Mokotów, pawilon 7.',
+    ogTitle: 'Kontakt z pracownią Jubiler Wołoska — Warszawa Mokotów',
     ogDescription:
-      'Szybkie połączenie telefoniczne z pracownią (+48 502 579 001), adres punktu rzemieślniczego i godziny przyjęć na Mokotowie.',
+      'Bezpośredni telefon do złotnika (+48 502 579 001), adres pawilonu nr 7 przy ul. Wołoskiej / Odyńca oraz godziny otwarcia na Mokotowie.',
     keywords:
-      'jubiler wołoska telefon, kontakt złotnik warszawa, naprawa biżuterii mokotów kontakt',
+      'jubiler wołoska telefon, kontakt złotnik warszawa, naprawa biżuterii mokotów kontakt, jubiler warszawa godziny otwarcia',
   },
 };
 
