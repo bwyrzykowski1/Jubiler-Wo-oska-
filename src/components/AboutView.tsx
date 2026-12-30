@@ -1,6 +1,5 @@
 import React from 'react';
 import { ArrowRight } from 'lucide-react';
-import { resolveMediaUrl } from '../data/mediaAssets';
 import type { AboutContent } from '../data/workshop';
 
 interface AboutViewProps {
@@ -16,53 +15,38 @@ export const AboutView: React.FC<AboutViewProps> = ({
 }) => {
   return (
     <div>
-      {/* Editorial Intro Split */}
+      {/* Editorial Intro */}
       <section className="border-b border-white/10 bg-[#111113]">
         <div className="mx-auto max-w-6xl px-6 py-14 md:py-20">
-          <div className="grid gap-10 lg:grid-cols-12 lg:items-stretch lg:gap-12">
-            <div className="flex flex-col justify-center lg:col-span-6">
-              <p className="text-xs font-medium tracking-[0.16em] text-[#C8A97E] uppercase">
-                {aboutContent.kicker}
-              </p>
-              <h1 className="mt-3 text-4xl md:text-5xl font-medium tracking-[-0.015em] text-[#FAF9F6] leading-[1.06]">
-                {aboutContent.headline}
-              </h1>
-              <p className="mt-5 text-[15px] md:text-base text-[#D4CFC5] leading-relaxed">
-                {aboutContent.leadParagraph}
-              </p>
-              <p className="mt-4 text-sm text-[#C7C1B5] leading-relaxed">
-                {aboutContent.secondaryParagraph}
-              </p>
-              <div className="mt-8 flex flex-wrap gap-3">
-                <button
-                  type="button"
-                  onClick={onNavigateContact}
-                  className="inline-flex h-11 items-center gap-2 bg-[#C8A97E] px-6 text-xs font-semibold text-[#111113] transition-colors duration-200 hover:bg-[#D8BC95] cursor-pointer whitespace-nowrap"
-                >
-                  Kontakt z pracownią
-                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  onClick={onNavigateDirections}
-                  className="h-11 border border-white/18 bg-white/5 px-5 text-xs font-medium text-[#FAF9F6] transition-colors duration-200 hover:border-[#C8A97E] hover:text-[#C8A97E] cursor-pointer whitespace-nowrap"
-                >
-                  Sprawdź dojazd
-                </button>
-              </div>
-            </div>
-
-            <div className="lg:col-span-6">
-              <div className="h-full border border-[#C8A97E]/30 bg-[#18181B] p-2.5 shadow-[0_20px_50px_rgba(0,0,0,0.45)]">
-                <div className="aspect-[4/3] lg:h-full w-full overflow-hidden bg-[#1E1E22]">
-                  <img
-                    src={resolveMediaUrl(aboutContent.image)}
-                    alt="Mistrz złotnik przy stole warsztatowym w pracowni Jubiler Wołoska"
-                    referrerPolicy="no-referrer"
-                    className="h-full w-full object-cover"
-                  />
-                </div>
-              </div>
+          <div className="mx-auto max-w-3xl text-center">
+            <p className="text-xs font-medium tracking-[0.16em] text-[#C8A97E] uppercase">
+              {aboutContent.kicker}
+            </p>
+            <h1 className="mt-3 text-4xl md:text-5xl font-medium tracking-[-0.015em] text-[#FAF9F6] leading-[1.06]">
+              {aboutContent.headline}
+            </h1>
+            <p className="mt-6 text-[15px] md:text-base text-[#D4CFC5] leading-relaxed">
+              {aboutContent.leadParagraph}
+            </p>
+            <p className="mt-4 text-sm md:text-[15px] text-[#C7C1B5] leading-relaxed">
+              {aboutContent.secondaryParagraph}
+            </p>
+            <div className="mt-8 flex flex-wrap justify-center gap-3">
+              <button
+                type="button"
+                onClick={onNavigateContact}
+                className="inline-flex h-11 items-center gap-2 bg-[#C8A97E] px-6 text-xs font-semibold text-[#111113] transition-colors duration-200 hover:bg-[#D8BC95] cursor-pointer whitespace-nowrap"
+              >
+                Kontakt z pracownią
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={onNavigateDirections}
+                className="h-11 border border-white/18 bg-white/5 px-5 text-xs font-medium text-[#FAF9F6] transition-colors duration-200 hover:border-[#C8A97E] hover:text-[#C8A97E] cursor-pointer whitespace-nowrap"
+              >
+                Sprawdź dojazd
+              </button>
             </div>
           </div>
         </div>
