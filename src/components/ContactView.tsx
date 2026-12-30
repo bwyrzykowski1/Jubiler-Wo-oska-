@@ -33,7 +33,7 @@ export const ContactView: React.FC<ContactViewProps> = ({
         <p className="text-xs font-medium tracking-[0.16em] text-[#C8A97E] uppercase">
           Kontakt z pracownią
         </p>
-        <h1 className="mt-3 text-[clamp(1.05rem,5.2vw,3rem)] font-medium tracking-[-0.015em] text-[#FAF9F6] leading-[1.12] whitespace-nowrap [text-wrap:nowrap]">
+        <h1 className="mt-3 text-[clamp(1.02rem,5.05vw,3rem)] font-medium tracking-[-0.015em] text-[#FAF9F6] leading-[1.12] whitespace-nowrap [text-wrap:nowrap]">
           Bezpośredni kontakt z jubilerem
         </h1>
         <p className="mt-3.5 mx-auto max-w-2xl text-sm md:text-base text-[#C7C1B5] leading-relaxed text-justify hyphens-auto">

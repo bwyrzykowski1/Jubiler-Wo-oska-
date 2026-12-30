@@ -266,7 +266,7 @@ export const DEFAULT_PRICING_SECTION: PricingSectionContent = {
 
 export const DEFAULT_REVIEWS_SECTION: ReviewsSectionContent = {
   kicker: 'Opinie z Google Maps',
-  headline: 'Co mówią klienci o pracowni Jubiler Wołoska',
+  headline: 'Co klienci mówią o naszej pracowni',
   description:
     'Sprawdź oceny i recenzje naszych klientów na oficjalnej wizytówce w Google Maps lub dodaj własną opinię po wizycie w pracowni.',
   ratingValue: '',
@@ -453,6 +453,11 @@ export function mergeSiteContentWithDefaults(partial?: Partial<SiteContent> | nu
     reviewsSection: {
       ...DEFAULT_SITE_CONTENT.reviewsSection,
       ...(partial.reviewsSection || {}),
+      headline:
+        !partial.reviewsSection?.headline ||
+        partial.reviewsSection.headline === 'Co mówią klienci o pracowni Jubiler Wołoska'
+          ? DEFAULT_SITE_CONTENT.reviewsSection.headline
+          : partial.reviewsSection.headline,
       reviews: Array.isArray(partial.reviewsSection?.reviews)
         ? partial.reviewsSection.reviews
         : DEFAULT_SITE_CONTENT.reviewsSection.reviews,

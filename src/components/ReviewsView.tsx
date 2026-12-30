@@ -79,7 +79,7 @@ export const ReviewsView: React.FC<ReviewsViewProps> = ({
           <p className="text-xs font-medium tracking-[0.18em] uppercase text-[#C8A97E]">
             {sectionContent.kicker}
           </p>
-          <h1 className="mt-3 font-display text-[clamp(0.84rem,4.15vw,2.85rem)] font-medium tracking-[-0.015em] text-[#FAF9F6] leading-[1.12] whitespace-nowrap [text-wrap:nowrap]">
+          <h1 className="mt-3 font-display text-[clamp(1.02rem,5.05vw,3rem)] font-medium tracking-[-0.015em] text-[#FAF9F6] leading-[1.12] whitespace-nowrap [text-wrap:nowrap]">
             {sectionContent.headline}
           </h1>
           <p className="mt-4 mx-auto max-w-2xl text-sm sm:text-base text-[#C7C1B5] leading-relaxed text-justify hyphens-auto">
