@@ -245,17 +245,17 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
       <section className="border-b border-white/10 bg-[#111113]">
         <div className="mx-auto max-w-6xl px-6 py-12 md:py-16">
           <div className="grid gap-10 lg:grid-cols-12 lg:items-center lg:gap-8">
-            <div className="flex flex-col justify-center lg:col-span-6">
+            <div className="flex flex-col items-center text-center justify-center lg:col-span-6 lg:items-start lg:text-left">
               <p className="text-xs font-medium tracking-[0.16em] text-[#C8A97E] uppercase">
                 {heroContent.kicker}
               </p>
-              <h1 className="mt-4 text-[clamp(1.4rem,2.15vw,2.05rem)] font-medium tracking-[-0.015em] text-[#FAF9F6] leading-[1.14] md:whitespace-nowrap">
+              <h1 className="mt-4 text-[clamp(1.02rem,5.1vw,2.05rem)] lg:text-[clamp(1.45rem,2.25vw,2.05rem)] font-medium tracking-[-0.015em] text-[#FAF9F6] leading-[1.14] whitespace-nowrap [text-wrap:nowrap]">
                 {heroContent.headline}
               </h1>
-              <p className="mt-5 max-w-xl text-[15px] md:text-base text-[#C7C1B5] leading-relaxed">
+              <p className="mt-5 max-w-xl text-[15px] md:text-base text-[#C7C1B5] leading-relaxed text-justify hyphens-auto">
                 {heroContent.subheadline}
               </p>
-              <div className="mt-8 flex flex-wrap items-center gap-3.5">
+              <div className="mt-8 flex flex-wrap items-center justify-center gap-3.5 lg:justify-start">
                 <button
                   type="button"
                   onClick={() => scrollToSection('kolekcja-katalog')}
@@ -348,7 +348,7 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
       {homeServices.length > 0 && (
         <section aria-label="Oferowane usługi pracowni" className="border-b border-white/10 bg-[#18181B]">
           <div className="mx-auto max-w-6xl px-6 py-10 md:py-12">
-            <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-white/10 pb-4">
+            <div className="flex flex-col items-center text-center gap-3 border-b border-white/10 pb-4 sm:flex-row sm:flex-wrap sm:items-baseline sm:justify-between sm:text-left">
               <p className="text-xs font-medium tracking-[0.14em] text-[#C8A97E] uppercase">
                 Usługi, jakie oferujemy
               </p>
@@ -366,9 +366,9 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
               {homeServices.map((service, idx) => (
                 <div
                   key={`${service.title}-${idx}`}
-                  className="border-t border-white/10 pt-4 sm:border-t-0 sm:pt-0 sm:border-l sm:border-white/10 sm:pl-5 first:border-t-0 first:pt-0 first:sm:border-l-0 first:sm:pl-0"
+                  className="border-t border-white/10 pt-4 text-center sm:border-t-0 sm:pt-0 sm:border-l sm:border-white/10 sm:pl-5 sm:text-left first:border-t-0 first:pt-0 first:sm:border-l-0 first:sm:pl-0"
                 >
-                  <div className="flex items-baseline gap-2.5">
+                  <div className="flex items-baseline justify-center gap-2.5 sm:justify-start">
                     <span className="text-[11px] font-medium tracking-[0.08em] text-[#C8A97E] tabular-nums">
                       {service.index || String(idx + 1).padStart(2, '0')}
                     </span>
@@ -376,7 +376,7 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
                       {service.title}
                     </h2>
                   </div>
-                  <p className="mt-2 text-xs text-[#C7C1B5] leading-relaxed">
+                  <p className="mt-2 text-xs text-[#C7C1B5] leading-relaxed text-justify hyphens-auto">
                     {service.description}
                   </p>
                 </div>
@@ -388,7 +388,7 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
 
       {/* Gallery & Interactive Filters */}
       <section id="kolekcja-katalog" className="mx-auto max-w-6xl px-6 py-16 md:py-20">
-        <div className="flex flex-col gap-4 border-b border-white/10 pb-7 md:flex-row md:items-end md:justify-between">
+        <div className="flex flex-col items-center text-center gap-4 border-b border-white/10 pb-7 md:flex-row md:items-end md:justify-between md:text-left">
           <div>
             <p className="text-xs font-medium tracking-[0.14em] text-[#C8A97E] uppercase">
               {gallerySection.kicker}
@@ -396,7 +396,7 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
             <h2 className="mt-2 text-3xl md:text-4xl font-medium text-[#FAF9F6] tracking-tight">
               {gallerySection.headline}
             </h2>
-            <p className="mt-2 max-w-2xl text-sm text-[#C7C1B5] leading-relaxed">
+            <p className="mt-2 mx-auto max-w-2xl text-sm text-[#C7C1B5] leading-relaxed text-justify hyphens-auto md:mx-0">
               {gallerySection.description}
             </p>
           </div>
@@ -407,8 +407,12 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
 
         {/* Category Tabs + 3D Filter Toggle */}
         <div className="mt-7 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Kategorie produktów">
+          <div className="flex flex-wrap items-center justify-center gap-3 md:justify-between">
+            <div
+              className="flex flex-wrap items-center justify-center gap-2 md:justify-start"
+              role="tablist"
+              aria-label="Kategorie produktów"
+            >
               {availableCategories.map((category) => {
                 const active = selectedCategory === category;
                 return (
@@ -609,8 +613,8 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
                       </div>
                     </div>
 
-                    <div className="flex flex-1 flex-col p-5">
-                      <div className="flex items-center justify-between gap-2 text-xs text-[#A39D92]">
+                    <div className="flex flex-1 flex-col p-5 text-center sm:text-left">
+                      <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-[#A39D92] sm:flex-nowrap sm:justify-between">
                         <span className="truncate">
                           {piece.category} · {piece.metal}
                         </span>
@@ -654,7 +658,7 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
         className="border-t border-white/10 bg-[#0B0B0D] text-[#FAF9F6] py-16 md:py-22"
       >
         <div className="mx-auto max-w-6xl px-6">
-          <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+          <div className="flex flex-col items-center text-center gap-6 lg:flex-row lg:items-end lg:justify-between lg:text-left">
             <div className="max-w-2xl">
               <p className="text-xs font-medium tracking-[0.16em] text-[#C8A97E] uppercase">
                 {processSection.kicker}
@@ -665,7 +669,7 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
               >
                 {processSection.headline}
               </h2>
-              <p className="mt-4 text-sm md:text-base text-[#C7C1B5] leading-relaxed">
+              <p className="mt-4 text-sm md:text-base text-[#C7C1B5] leading-relaxed text-justify hyphens-auto">
                 {processSection.description}
               </p>
             </div>
@@ -674,7 +678,7 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
               <button
                 type="button"
                 onClick={() => openPieceModal(featured3dPiece, '3d')}
-                className="group inline-flex h-11 items-center gap-2 border border-[#C8A97E] bg-[#C8A97E]/12 px-5 text-xs font-medium text-[#FAF9F6] transition-colors duration-200 hover:bg-[#C8A97E] hover:text-[#111113] whitespace-nowrap shrink-0 self-start lg:self-auto cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8A97E]"
+                className="group inline-flex h-11 items-center gap-2 border border-[#C8A97E] bg-[#C8A97E]/12 px-5 text-xs font-medium text-[#FAF9F6] transition-colors duration-200 hover:bg-[#C8A97E] hover:text-[#111113] whitespace-nowrap shrink-0 self-center lg:self-auto cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8A97E]"
               >
                 <Box className="h-4 w-4 text-[#C8A97E] transition-colors group-hover:text-[#111113]" aria-hidden="true" />
                 Zobacz przykładowy model 3D
@@ -684,21 +688,21 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
 
           <div className="mt-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
             {processSection.steps.map((item, idx) => (
-              <div key={`${item.step}-${idx}`} className="border-t border-white/14 pt-6">
+              <div key={`${item.step}-${idx}`} className="border-t border-white/14 pt-6 text-center sm:text-left">
                 <p className="text-xs font-medium tracking-[0.08em] text-[#C8A97E] tabular-nums">
                   {item.step || `${String(idx + 1).padStart(2, '0')}.`}
                 </p>
                 <h3 className="mt-2.5 text-xl font-medium text-[#FAF9F6] leading-snug">
                   {item.title}
                 </h3>
-                <p className="mt-2.5 text-xs md:text-[13px] text-[#C7C1B5] leading-relaxed">
+                <p className="mt-2.5 text-xs md:text-[13px] text-[#C7C1B5] leading-relaxed text-justify hyphens-auto">
                   {item.description}
                 </p>
               </div>
             ))}
           </div>
 
-          <div className="mt-12 flex flex-wrap items-center gap-3.5 border-t border-white/10 pt-8">
+          <div className="mt-12 flex flex-wrap items-center justify-center gap-3.5 border-t border-white/10 pt-8 lg:justify-start">
             <button
               type="button"
               onClick={onNavigateAbout}
@@ -1026,7 +1030,7 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
                       </button>
                     </div>
 
-                    <p className="mt-4 text-sm text-[#C7C1B5] leading-relaxed">
+                    <p className="mt-4 text-sm text-[#C7C1B5] leading-relaxed text-justify hyphens-auto">
                       {activePiece.craftDetails}
                     </p>
 

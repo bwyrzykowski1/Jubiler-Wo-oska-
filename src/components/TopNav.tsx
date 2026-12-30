@@ -122,12 +122,17 @@ export const TopNav: React.FC<TopNavProps> = ({
                   key={item.id}
                   type="button"
                   onClick={() => handleSelect(item.id)}
-                  className={`flex h-12 items-center justify-between border-b border-white/8 text-left text-sm font-medium whitespace-nowrap cursor-pointer ${
+                  className={`flex h-12 items-center justify-center gap-2 border-b border-white/8 text-center text-sm font-medium whitespace-nowrap cursor-pointer ${
                     isActive ? 'text-[#C8A97E]' : 'text-[#FAF9F6]'
                   }`}
                 >
                   <span>{item.label}</span>
-                  {isActive && <span className="text-xs text-[#C8A97E]">Aktywna</span>}
+                  {isActive && (
+                    <span
+                      aria-hidden="true"
+                      className="h-1.5 w-1.5 rounded-full bg-[#C8A97E]"
+                    />
+                  )}
                 </button>
               );
             })}

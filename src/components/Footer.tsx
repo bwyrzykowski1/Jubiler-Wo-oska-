@@ -25,8 +25,8 @@ export const Footer: React.FC<FooterProps> = ({
     <footer className="border-t border-white/10 bg-[#0B0B0D] text-[#FAF9F6] py-14 md:py-16">
       <div className="mx-auto max-w-6xl px-6">
         <div className="grid gap-10 md:grid-cols-12 md:items-start">
-          <div className="md:col-span-5">
-            <div className="flex items-start gap-4">
+          <div className="md:col-span-5 flex flex-col items-center text-center md:items-start md:text-left">
+            <div className="flex flex-col items-center gap-4 md:flex-row md:items-start">
               {workshopInfo.logoUrl && (
                 <img
                   src={resolveMediaUrl(workshopInfo.logoUrl)}
@@ -61,11 +61,11 @@ export const Footer: React.FC<FooterProps> = ({
             </div>
           </div>
 
-          <div className="md:col-span-4">
+          <div className="md:col-span-4 text-center md:text-left">
             <p className="text-xs font-medium tracking-[0.14em] uppercase text-[#C8A97E]">
               Nawigacja
             </p>
-            <ul className="mt-4 grid grid-cols-2 gap-y-2.5 gap-x-6 text-xs">
+            <ul className="mt-4 grid grid-cols-2 justify-items-center gap-y-2.5 gap-x-6 text-xs md:justify-items-start">
               <li>
                 <button
                   type="button"
@@ -123,7 +123,7 @@ export const Footer: React.FC<FooterProps> = ({
             </ul>
           </div>
 
-          <div className="md:col-span-3 flex flex-col items-start md:items-end gap-3">
+          <div className="md:col-span-3 flex flex-col items-center text-center md:items-end md:text-right gap-3">
             <p className="text-xs font-medium tracking-[0.14em] uppercase text-[#C8A97E]">
               Pracownia na mapie
             </p>
@@ -141,14 +141,14 @@ export const Footer: React.FC<FooterProps> = ({
           </div>
         </div>
 
-        <div className="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-6 text-xs text-[#A39D92]">
+        <div className="mt-12 flex flex-col items-center text-center gap-4 border-t border-white/10 pt-6 text-xs text-[#A39D92] md:flex-row md:flex-wrap md:items-center md:justify-between md:text-left">
           <p>© {new Date().getFullYear()} {workshopInfo.fullTitle}</p>
-          <div className="flex flex-wrap items-center gap-4">
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 md:justify-end">
             <span>
               {workshopInfo.footerTagline ||
                 'Mokotów · Złotnictwo, modelowanie 3D i druk 3D biżuterii'}
             </span>
-            <span aria-hidden="true" className="text-white/20">
+            <span aria-hidden="true" className="hidden sm:inline text-white/20">
               ·
             </span>
             <button

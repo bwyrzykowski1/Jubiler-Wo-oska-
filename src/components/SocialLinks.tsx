@@ -51,7 +51,7 @@ export const SocialLinks: React.FC<SocialLinksProps> = ({
       'inline-flex h-9 items-center gap-2 border border-white/16 bg-white/5 px-3.5 text-xs font-medium text-[#FAF9F6] transition-colors duration-200 hover:border-[#C8A97E] hover:bg-[#C8A97E] hover:text-[#111113] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8A97E]';
 
     return (
-      <div className="flex flex-wrap items-center gap-2.5">
+      <div className="flex flex-wrap items-center justify-center gap-2.5 md:justify-start">
         {fbHref && (
           <a
             href={fbHref}

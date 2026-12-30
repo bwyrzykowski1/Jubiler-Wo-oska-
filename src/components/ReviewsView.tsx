@@ -75,22 +75,22 @@ export const ReviewsView: React.FC<ReviewsViewProps> = ({
     <section className="py-12 md:py-20">
       <div className="mx-auto max-w-6xl px-6">
         {/* Editorial Header */}
-        <header className="max-w-3xl">
+        <header className="text-center">
           <p className="text-xs font-medium tracking-[0.18em] uppercase text-[#C8A97E]">
             {sectionContent.kicker}
           </p>
-          <h1 className="mt-3 font-display text-4xl sm:text-5xl font-medium tracking-[-0.015em] text-[#FAF9F6] leading-[1.08]">
+          <h1 className="mt-3 font-display text-[clamp(0.84rem,4.15vw,2.85rem)] font-medium tracking-[-0.015em] text-[#FAF9F6] leading-[1.12] whitespace-nowrap [text-wrap:nowrap]">
             {sectionContent.headline}
           </h1>
-          <p className="mt-4 text-sm sm:text-base text-[#C7C1B5] leading-relaxed">
+          <p className="mt-4 mx-auto max-w-2xl text-sm sm:text-base text-[#C7C1B5] leading-relaxed text-justify hyphens-auto">
             {sectionContent.description}
           </p>
         </header>
 
         {/* Official Google Maps Listing Summary Card (100% Free Direct Links) */}
         <div className="mt-10 border border-[#C8A97E]/25 bg-[#18181B] p-7 sm:p-9">
-          <div className="flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:gap-8">
+          <div className="flex flex-col items-center text-center gap-8 lg:flex-row lg:items-center lg:justify-between lg:text-left">
+            <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-center sm:gap-8">
               {hasSummaryNumbers && (
                 <>
                   <div className="shrink-0">
@@ -98,14 +98,14 @@ export const ReviewsView: React.FC<ReviewsViewProps> = ({
                       Ocena w Google Maps
                     </p>
                     {sectionContent.ratingValue?.trim() && (
-                      <div className="mt-2 flex items-baseline gap-2.5">
+                      <div className="mt-2 flex items-baseline justify-center gap-2.5 sm:justify-start">
                         <span className="font-display text-5xl sm:text-6xl font-medium text-[#FAF9F6] tabular-nums leading-none">
                           {sectionContent.ratingValue.trim()}
                         </span>
                         <span className="text-sm text-[#A39D92] tabular-nums">/ 5,0</span>
                       </div>
                     )}
-                    <div className="mt-3 flex items-center gap-2.5">
+                    <div className="mt-3 flex items-center justify-center gap-2.5 sm:justify-start">
                       {renderStars(parsedSummaryRating ?? 5, 'h-4 w-4')}
                       {sectionContent.reviewsCountLabel?.trim() && (
                         <span className="text-xs text-[#C7C1B5]">
@@ -133,7 +133,7 @@ export const ReviewsView: React.FC<ReviewsViewProps> = ({
                   <span>{workshopInfo.brandName}</span>
                   <ArrowUpRight className="h-4 w-4 text-[#C8A97E]" aria-hidden="true" />
                 </a>
-                <p className="flex items-start gap-2 text-xs sm:text-sm text-[#C7C1B5]">
+                <p className="flex items-start justify-center gap-2 text-xs sm:text-sm text-[#C7C1B5] sm:justify-start">
                   <MapPin
                     className="h-4 w-4 text-[#C8A97E] shrink-0 mt-0.5"
                     aria-hidden="true"
@@ -142,14 +142,14 @@ export const ReviewsView: React.FC<ReviewsViewProps> = ({
                     {workshopInfo.streetAddress}, {workshopInfo.postalCity}
                   </span>
                 </p>
-                <p className="text-xs text-[#A39D92]">
+                <p className="text-xs text-[#A39D92] text-justify hyphens-auto">
                   Wszystkie zweryfikowane opinie klientów znajdziesz bezpośrednio na naszej
                   wizytówce w Google Maps.
                 </p>
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <div className="flex flex-wrap items-center justify-center gap-3 shrink-0 lg:justify-end">
               <a
                 href={googleMapsUrl}
                 target="_blank"
@@ -203,7 +203,7 @@ export const ReviewsView: React.FC<ReviewsViewProps> = ({
                     </div>
                   </div>
 
-                  <p className="mt-5 text-sm leading-relaxed text-[#E4DFD6] whitespace-pre-line">
+                  <p className="mt-5 text-sm leading-relaxed text-[#E4DFD6] whitespace-pre-line text-justify hyphens-auto">
                     {review.text}
                   </p>
                 </div>
@@ -225,7 +225,7 @@ export const ReviewsView: React.FC<ReviewsViewProps> = ({
           </div>
         ) : (
           <div className="mt-8 border border-white/10 bg-[#18181B] p-8 sm:p-10">
-            <div className="flex items-start gap-4">
+            <div className="flex flex-col items-center text-center gap-4 sm:flex-row sm:items-start sm:text-left">
               <div className="flex h-11 w-11 items-center justify-center border border-[#C8A97E]/30 bg-[#0B0B0D] text-[#C8A97E] shrink-0">
                 <Quote className="h-5 w-5" aria-hidden="true" />
               </div>
@@ -233,13 +233,13 @@ export const ReviewsView: React.FC<ReviewsViewProps> = ({
                 <h2 className="font-display text-2xl font-medium text-[#FAF9F6]">
                   Przeczytaj pełną listę opinii w Google Maps
                 </h2>
-                <p className="mt-2 max-w-2xl text-sm text-[#C7C1B5] leading-relaxed">
+                <p className="mt-2 max-w-2xl text-sm text-[#C7C1B5] leading-relaxed text-justify hyphens-auto">
                   Wszystkie aktualne oceny i recenzje naszych klientów są dostępne bezpłatnie i
                   bezpośrednio na wizytówce Google Maps pracowni {workshopInfo.brandName}. Jeśli
                   korzystałeś z naszych usług, będzie nam ogromnie miło za pozostawienie swojej
                   opinii.
                 </p>
-                <div className="mt-5 flex flex-wrap gap-3">
+                <div className="mt-5 flex flex-wrap justify-center gap-3 sm:justify-start">
                   <a
                     href={googleMapsUrl}
                     target="_blank"
@@ -256,7 +256,7 @@ export const ReviewsView: React.FC<ReviewsViewProps> = ({
         )}
 
         {/* Bottom Workshop CTA Band */}
-        <div className="mt-14 border border-white/10 bg-[#0B0B0D] p-7 sm:p-9 flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+        <div className="mt-14 border border-white/10 bg-[#0B0B0D] p-7 sm:p-9 flex flex-col items-center text-center gap-6 md:flex-row md:items-center md:justify-between md:text-left">
           <div>
             <p className="text-xs font-medium tracking-[0.16em] uppercase text-[#C8A97E]">
               Odwiedź pracownię na Mokotowie
@@ -268,7 +268,7 @@ export const ReviewsView: React.FC<ReviewsViewProps> = ({
               {workshopInfo.streetAddress}, {workshopInfo.postalCity}
             </p>
           </div>
-          <div className="flex flex-wrap gap-3 shrink-0">
+          <div className="flex flex-wrap justify-center gap-3 shrink-0 md:justify-end">
             <button
               type="button"
               onClick={onNavigateContact}

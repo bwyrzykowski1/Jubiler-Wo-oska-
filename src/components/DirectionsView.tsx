@@ -72,14 +72,14 @@ export const DirectionsView: React.FC<DirectionsViewProps> = ({ workshopInfo }) 
 
   return (
     <div className="mx-auto max-w-6xl px-6 py-14 md:py-18">
-      <div className="border-b border-white/10 pb-9">
+      <div className="border-b border-white/10 pb-9 text-center">
         <p className="text-xs font-medium tracking-[0.16em] text-[#C8A97E] uppercase">
           Lokalizacja i wyznaczanie trasy
         </p>
-        <h1 className="mt-3 text-4xl md:text-5xl font-medium tracking-[-0.015em] text-[#FAF9F6]">
+        <h1 className="mt-3 text-[clamp(1.05rem,5.15vw,3rem)] font-medium tracking-[-0.015em] text-[#FAF9F6] leading-[1.12] whitespace-nowrap [text-wrap:nowrap]">
           Dojazd do pracowni w Google Maps
         </h1>
-        <p className="mt-3.5 max-w-2xl text-sm md:text-base text-[#C7C1B5] leading-relaxed">
+        <p className="mt-3.5 mx-auto max-w-2xl text-sm md:text-base text-[#C7C1B5] leading-relaxed text-justify hyphens-auto">
           Wyznacz trasę z dowolnego miejsca — punktem docelowym jest zawsze nasza pracownia{' '}
           <strong className="font-medium text-[#FAF9F6]">{workshopInfo.brandName}</strong> przy{' '}
           {workshopInfo.streetAddress}.
@@ -89,7 +89,7 @@ export const DirectionsView: React.FC<DirectionsViewProps> = ({ workshopInfo }) 
       <div className="mt-10 grid gap-8 lg:grid-cols-12">
         <div className="lg:col-span-5 space-y-6">
           <div className="border border-white/10 bg-[#18181B] p-6 md:p-7">
-            <div className="flex items-start gap-3 border-b border-white/10 pb-5">
+            <div className="flex flex-col items-center text-center gap-3 border-b border-white/10 pb-5 sm:flex-row sm:items-start sm:text-left">
               <MapPin className="mt-0.5 h-5 w-5 text-[#C8A97E] shrink-0" aria-hidden="true" />
               <div>
                 <p className="text-xs font-medium uppercase tracking-[0.12em] text-[#C8A97E]">
@@ -181,10 +181,12 @@ export const DirectionsView: React.FC<DirectionsViewProps> = ({ workshopInfo }) 
             </div>
           </div>
 
-          <div className="border border-white/10 bg-[#18181B] p-6 text-xs text-[#C7C1B5] leading-relaxed space-y-2">
+          <div className="border border-white/10 bg-[#18181B] p-6 text-xs text-[#C7C1B5] leading-relaxed space-y-2 text-center sm:text-left">
             <p className="font-medium text-[#FAF9F6]">Wskazówki dojazdu na miejscu</p>
-            <p>{workshopInfo.landmark}</p>
-            {workshopInfo.directionsTransitNote && <p>{workshopInfo.directionsTransitNote}</p>}
+            <p className="text-justify hyphens-auto">{workshopInfo.landmark}</p>
+            {workshopInfo.directionsTransitNote && (
+              <p className="text-justify hyphens-auto">{workshopInfo.directionsTransitNote}</p>
+            )}
           </div>
         </div>
 
@@ -200,7 +202,7 @@ export const DirectionsView: React.FC<DirectionsViewProps> = ({ workshopInfo }) 
               />
             </div>
           </div>
-          <p className="mt-2.5 text-xs text-[#A39D92]">
+          <p className="mt-2.5 text-xs text-[#A39D92] text-justify hyphens-auto">
             Kliknięcie przycisku „Wyznacz trasę w Google Maps” otwiera nawigację z adresem
             docelowym {workshopInfo.streetAddress}.
           </p>

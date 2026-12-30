@@ -18,19 +18,21 @@ export const AboutView: React.FC<AboutViewProps> = ({
       {/* Editorial Intro */}
       <section className="border-b border-white/10 bg-[#111113]">
         <div className="mx-auto max-w-6xl px-6 py-14 md:py-20">
-          <div className="mx-auto max-w-3xl text-center">
+          <div className="text-center">
             <p className="text-xs font-medium tracking-[0.16em] text-[#C8A97E] uppercase">
               {aboutContent.kicker}
             </p>
-            <h1 className="mt-3 text-4xl md:text-5xl font-medium tracking-[-0.015em] text-[#FAF9F6] leading-[1.06]">
+            <h1 className="mt-3 text-[clamp(1.02rem,5.05vw,3rem)] font-medium tracking-[-0.015em] text-[#FAF9F6] leading-[1.12] whitespace-nowrap [text-wrap:nowrap]">
               {aboutContent.headline}
             </h1>
-            <p className="mt-6 text-[15px] md:text-base text-[#D4CFC5] leading-relaxed">
-              {aboutContent.leadParagraph}
-            </p>
-            <p className="mt-4 text-sm md:text-[15px] text-[#C7C1B5] leading-relaxed">
-              {aboutContent.secondaryParagraph}
-            </p>
+            <div className="mx-auto max-w-3xl">
+              <p className="mt-6 text-[15px] md:text-base text-[#D4CFC5] leading-relaxed text-justify hyphens-auto">
+                {aboutContent.leadParagraph}
+              </p>
+              <p className="mt-4 text-sm md:text-[15px] text-[#C7C1B5] leading-relaxed text-justify hyphens-auto">
+                {aboutContent.secondaryParagraph}
+              </p>
+            </div>
             <div className="mt-8 flex flex-wrap justify-center gap-3">
               <button
                 type="button"
@@ -53,7 +55,7 @@ export const AboutView: React.FC<AboutViewProps> = ({
       </section>
 
       {/* What We Do */}
-      <section className="mx-auto max-w-6xl px-6 py-16 border-b border-white/10">
+      <section className="mx-auto max-w-6xl px-6 py-16 border-b border-white/10 text-center md:text-left">
         <p className="text-xs font-medium tracking-[0.14em] text-[#C8A97E] uppercase">
           Zakres pracowni
         </p>
@@ -70,7 +72,7 @@ export const AboutView: React.FC<AboutViewProps> = ({
                 {String(idx + 1).padStart(2, '0')}.
               </span>
               <h3 className="mt-2 text-2xl font-medium text-[#FAF9F6]">{pillar.title}</h3>
-              <p className="mt-3 text-sm text-[#C7C1B5] leading-relaxed">
+              <p className="mt-3 text-sm text-[#C7C1B5] leading-relaxed text-justify hyphens-auto">
                 {pillar.description}
               </p>
             </div>
@@ -79,7 +81,7 @@ export const AboutView: React.FC<AboutViewProps> = ({
       </section>
 
       {/* Techniques */}
-      <section className="mx-auto max-w-6xl px-6 py-16">
+      <section className="mx-auto max-w-6xl px-6 py-16 text-center md:text-left">
         <p className="text-xs font-medium tracking-[0.14em] text-[#C8A97E] uppercase">
           Warsztat i precyzja
         </p>
@@ -95,7 +97,7 @@ export const AboutView: React.FC<AboutViewProps> = ({
                 </span>
                 {tech.title}
               </h3>
-              <p className="mt-3 text-sm text-[#C7C1B5] leading-relaxed">
+              <p className="mt-3 text-sm text-[#C7C1B5] leading-relaxed text-justify hyphens-auto">
                 {tech.description}
               </p>
             </div>
@@ -104,7 +106,7 @@ export const AboutView: React.FC<AboutViewProps> = ({
       </section>
 
       {/* Heritage Section */}
-      <section className="border-t border-white/10 bg-[#18181B] py-16 md:py-20">
+      <section className="border-t border-white/10 bg-[#18181B] py-16 md:py-20 text-center lg:text-left">
         <div className="mx-auto max-w-6xl px-6">
           <div className="grid gap-10 lg:grid-cols-12">
             <div className="lg:col-span-4">
@@ -115,7 +117,7 @@ export const AboutView: React.FC<AboutViewProps> = ({
                 {aboutContent.historyTitle}
               </h2>
             </div>
-            <div className="lg:col-span-8 space-y-5 text-sm md:text-base text-[#D4CFC5] leading-relaxed">
+            <div className="lg:col-span-8 space-y-5 text-sm md:text-base text-[#D4CFC5] leading-relaxed text-justify hyphens-auto">
               {aboutContent.historyParagraphs.map((para, idx) => (
                 <p key={idx}>{para}</p>
               ))}

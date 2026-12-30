@@ -21,14 +21,14 @@ export const PricingAndQuoteView: React.FC<PricingAndQuoteViewProps> = ({
 }) => {
   return (
     <div className="mx-auto max-w-6xl px-6 py-14 md:py-18">
-      <div className="border-b border-white/10 pb-9">
+      <div className="border-b border-white/10 pb-9 text-center">
         <p className="text-xs font-medium tracking-[0.16em] text-[#C8A97E] uppercase">
           {pricingSection.kicker}
         </p>
-        <h1 className="mt-3 text-4xl md:text-5xl font-medium tracking-[-0.015em] text-[#FAF9F6]">
+        <h1 className="mt-3 text-[clamp(1.02rem,5.05vw,3rem)] font-medium tracking-[-0.015em] text-[#FAF9F6] leading-[1.12] whitespace-nowrap [text-wrap:nowrap]">
           {pricingSection.headline}
         </h1>
-        <p className="mt-3.5 max-w-2xl text-sm md:text-base text-[#C7C1B5] leading-relaxed">
+        <p className="mt-3.5 mx-auto max-w-2xl text-sm md:text-base text-[#C7C1B5] leading-relaxed text-justify hyphens-auto">
           {pricingSection.description}
         </p>
       </div>
@@ -36,7 +36,7 @@ export const PricingAndQuoteView: React.FC<PricingAndQuoteViewProps> = ({
       {/* Main Split: Service Price List + Individual Quote Card */}
       <div className="mt-12 grid gap-8 lg:grid-cols-12 lg:items-start">
         <section className="lg:col-span-7 border border-white/10 bg-[#18181B] p-6 md:p-8">
-          <div className="flex items-baseline justify-between gap-4 border-b border-white/10 pb-4">
+          <div className="flex flex-col items-center text-center gap-2 border-b border-white/10 pb-4 sm:flex-row sm:items-baseline sm:justify-between sm:text-left">
             <div>
               <p className="text-[11px] font-medium tracking-[0.12em] uppercase text-[#C8A97E]">
                 Serwis złotniczy
@@ -71,18 +71,18 @@ export const PricingAndQuoteView: React.FC<PricingAndQuoteViewProps> = ({
         </section>
 
         {/* Individual Projects — Priced Dynamically */}
-        <aside className="lg:col-span-5 border border-[#C8A97E]/30 bg-[#18181B] p-7 md:p-8 lg:sticky lg:top-24">
+        <aside className="lg:col-span-5 border border-[#C8A97E]/30 bg-[#18181B] p-7 md:p-8 text-center lg:text-left lg:sticky lg:top-24">
           <p className="text-xs font-medium tracking-[0.14em] text-[#C8A97E] uppercase">
             {pricingSection.consultKicker}
           </p>
           <h2 className="mt-2 font-display text-2xl md:text-3xl font-medium text-[#FAF9F6] leading-snug">
             {pricingSection.consultHeadline}
           </h2>
-          <p className="mt-3 text-sm text-[#C7C1B5] leading-relaxed">
+          <p className="mt-3 text-sm text-[#C7C1B5] leading-relaxed text-justify hyphens-auto">
             {pricingSection.consultDescription}
           </p>
 
-          <div className="mt-6 border-t border-white/10 pt-5 space-y-2.5 text-xs text-[#C7C1B5]">
+          <div className="mt-6 border-t border-white/10 pt-5 space-y-2.5 text-xs text-[#C7C1B5] text-left max-w-md mx-auto lg:mx-0 lg:max-w-none">
             <p className="flex items-start gap-2">
               <span className="text-[#C8A97E]" aria-hidden="true">•</span>
               <span>Wycena oparta o aktualny kurs złota i platyny w dniu zamówienia</span>
