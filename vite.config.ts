@@ -13,7 +13,14 @@ export default defineConfig(() => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: ['apple-touch-icon.png', 'icon.svg', 'sw-push.js'],
+        includeAssets: [
+          'favicon.ico',
+          'favicon-48x48.png',
+          'favicon-96x96.png',
+          'favicon-192x192.png',
+          'apple-touch-icon.png',
+          'sw-push.js',
+        ],
         manifest: {
           id: BASE_PATH,
           name: 'Jubiler Wołoska — Pracownia Jubilerska',

@@ -410,12 +410,39 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
   gemstoneTypes: DEFAULT_GEMSTONE_TYPES,
 };
 
+function resolveSocialProfileUrl(raw: string | undefined, fallback?: string): string | undefined {
+  if (raw === undefined) return fallback;
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  const normalized = normalizeExternalUrl(trimmed);
+  if (!normalized) return fallback ?? '';
+  try {
+    const parsed = new URL(normalized);
+    const hasPath = parsed.pathname.replace(/\/+$/, '').length > 0;
+    const hasQuery = parsed.search.length > 0;
+    if (!hasPath && !hasQuery) {
+      return fallback ?? normalized;
+    }
+  } catch {
+    return fallback ?? normalized;
+  }
+  return normalized;
+}
+
 export function mergeSiteContentWithDefaults(partial?: Partial<SiteContent> | null): SiteContent {
   if (!partial) return DEFAULT_SITE_CONTENT;
   return {
     workshopInfo: {
       ...DEFAULT_SITE_CONTENT.workshopInfo,
       ...(partial.workshopInfo || {}),
+      facebookUrl: resolveSocialProfileUrl(
+        partial.workshopInfo?.facebookUrl,
+        DEFAULT_SITE_CONTENT.workshopInfo.facebookUrl
+      ),
+      instagramUrl: resolveSocialProfileUrl(
+        partial.workshopInfo?.instagramUrl,
+        DEFAULT_SITE_CONTENT.workshopInfo.instagramUrl
+      ),
       typicalHours:
         Array.isArray(partial.workshopInfo?.typicalHours) &&
         partial.workshopInfo.typicalHours.length > 0
