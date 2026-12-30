@@ -39,9 +39,8 @@ export const TopNav: React.FC<TopNavProps> = ({
   }, []);
 
   const handleSelect = (tab: AppTab) => {
-    onSelectTab(tab);
     setMobileMenuOpen(false);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    onSelectTab(tab);
   };
 
   return (

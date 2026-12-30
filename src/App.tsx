@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Bell, WifiOff, X } from 'lucide-react';
 import { AboutView } from './components/AboutView';
 import { ContactView } from './components/ContactView';
@@ -45,6 +45,36 @@ export default function App() {
     isBackendAvailable().then((available) => setHasBackend(available));
   }, []);
 
+  const didMountTabRef = useRef(false);
+
+  const scrollToPageTop = useCallback(() => {
+    if (typeof window === 'undefined') return;
+    const html = document.documentElement;
+    html.style.scrollBehavior = 'auto';
+    window.scrollTo(0, 0);
+    html.scrollTop = 0;
+    document.body.scrollTop = 0;
+    window.requestAnimationFrame(() => {
+      window.scrollTo(0, 0);
+      html.scrollTop = 0;
+      document.body.scrollTop = 0;
+      window.requestAnimationFrame(() => {
+        window.scrollTo(0, 0);
+        html.scrollTop = 0;
+        document.body.scrollTop = 0;
+        html.style.scrollBehavior = '';
+      });
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!didMountTabRef.current) {
+      didMountTabRef.current = true;
+      return;
+    }
+    scrollToPageTop();
+  }, [activeTab, scrollToPageTop]);
+
   const selectTab = useCallback(
     (tab: AppTab) => {
       setActiveTabState(tab);
@@ -59,8 +89,9 @@ export default function App() {
           window.history.pushState({ tab }, '', targetHash || window.location.pathname);
         }
       }
+      scrollToPageTop();
     },
-    [hasBackend]
+    [hasBackend, scrollToPageTop]
   );
 
   useEffect(() => {
@@ -105,7 +136,6 @@ export default function App() {
 
   const navigateToTab = (tab: AppTab) => {
     selectTab(tab);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   return (

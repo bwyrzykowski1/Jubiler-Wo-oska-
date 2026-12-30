@@ -19,7 +19,6 @@ export const Footer: React.FC<FooterProps> = ({
 }) => {
   const handleNav = (tab: AppTab) => {
     onSelectTab(tab);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   return (
