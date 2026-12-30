@@ -467,6 +467,18 @@ async function createApp() {
               )
             )
           : current.productCategories,
+      gemstoneTypes:
+        Array.isArray(body.gemstoneTypes) && body.gemstoneTypes.length > 0
+          ? Array.from(
+              new Set(
+                body.gemstoneTypes
+                  .map((g) => String(g || '').trim())
+                  .filter(
+                    (g) => g.length > 0 && g.toLocaleLowerCase('pl-PL') !== 'wszystkie kamienie'
+                  )
+              )
+            )
+          : current.gemstoneTypes,
     });
 
     writeJsonFile(SITE_CONTENT_FILE, updated);
@@ -557,7 +569,7 @@ async function createApp() {
 
     const category = String(body.category || '').trim() || 'Pierścionki';
     const metal = body.metal || 'Złoto żółte 585';
-    const gemstone = body.gemstone || 'Diament / Brylant';
+    const gemstone = String(body.gemstone || '').trim() || 'Diament / Brylant';
     const shortNote =
       String(body.shortNote || '').trim() ||
       'Autorski wyrób wykonany ręcznie w pracowni Jubiler Wołoska.';
@@ -703,7 +715,10 @@ async function createApp() {
           ? String(body.category).trim() || existing.category
           : existing.category,
       metal: body.metal || existing.metal,
-      gemstone: body.gemstone || existing.gemstone,
+      gemstone:
+        body.gemstone !== undefined
+          ? String(body.gemstone).trim() || existing.gemstone
+          : existing.gemstone,
       gemstoneSpecs:
         body.gemstoneSpecs !== undefined ? String(body.gemstoneSpecs).trim() : existing.gemstoneSpecs,
       weightGrams:

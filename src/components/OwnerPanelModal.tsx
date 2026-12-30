@@ -3,6 +3,7 @@ import {
   Bell,
   Box,
   Download,
+  Gem,
   ImagePlus,
   KeyRound,
   Lock,
@@ -17,10 +18,10 @@ import {
 } from 'lucide-react';
 import { extract3dEmbedUrl } from '../lib/embed3d';
 import {
-  GEMSTONE_TYPES,
   getCatalogNumber,
   getPieceImages,
   MAX_PRODUCT_IMAGES,
+  mergeGemstoneTypes,
   mergeProductCategories,
   PRECIOUS_METALS,
   suggestNextCatalogNumber,
@@ -167,11 +168,16 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
   const [saving, setSaving] = useState(false);
 
   // Catalog Add/Edit State
-  const [catalogSubTab, setCatalogSubTab] = useState<'list' | 'add' | 'edit' | 'categories'>('list');
+  const [catalogSubTab, setCatalogSubTab] = useState<
+    'list' | 'add' | 'edit' | 'categories' | 'gemstones'
+  >('list');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [newCategoryName, setNewCategoryName] = useState('');
   const [inlineCategoryOpen, setInlineCategoryOpen] = useState(false);
   const [inlineCategoryName, setInlineCategoryName] = useState('');
+  const [newGemstoneName, setNewGemstoneName] = useState('');
+  const [inlineGemstoneOpen, setInlineGemstoneOpen] = useState(false);
+  const [inlineGemstoneName, setInlineGemstoneName] = useState('');
   const [prodName, setProdName] = useState('');
   const [prodCategory, setProdCategory] = useState<ProductCategory>('Pierścionki');
   const [prodMetal, setProdMetal] = useState<PreciousMetal>('Złoto żółte 585');
@@ -191,6 +197,7 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
   // Editable Site Content Draft
   const [draftContent, setDraftContent] = useState<SiteContent>(siteContent);
   const availableCategories = mergeProductCategories(draftContent.productCategories, products);
+  const availableGemstones = mergeGemstoneTypes(draftContent.gemstoneTypes, products);
   const [heroImageUpload, setHeroImageUpload] = useState<string | null>(null);
   const [aboutImageUpload, setAboutImageUpload] = useState<string | null>(null);
   const [logoImageUpload, setLogoImageUpload] = useState<string | null>(null);
@@ -288,8 +295,10 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
     setProdCategory(availableCategories[0] || 'Pierścionki');
     setInlineCategoryOpen(false);
     setInlineCategoryName('');
+    setInlineGemstoneOpen(false);
+    setInlineGemstoneName('');
     setProdMetal('Złoto żółte 585');
-    setProdGemstone('Diament / Brylant');
+    setProdGemstone(availableGemstones[0] || 'Diament / Brylant');
     setProdSpecs('');
     setProdWeight('');
     setProdCatalogNumber(suggestNextCatalogNumber(products));
@@ -306,6 +315,10 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
     setEditingId(item.id);
     setProdName(item.name);
     setProdCategory(item.category);
+    setInlineCategoryOpen(false);
+    setInlineCategoryName('');
+    setInlineGemstoneOpen(false);
+    setInlineGemstoneName('');
     setProdMetal(item.metal);
     setProdGemstone(item.gemstone);
     setProdSpecs(item.gemstoneSpecs);
@@ -548,6 +561,70 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
     );
     if (prodCategory === categoryToRemove && nextCategories[0]) {
       setProdCategory(nextCategories[0]);
+    }
+  };
+
+  const handleAddGemstone = async (rawName: string, selectAfterAdd = false) => {
+    const clean = rawName.trim();
+    clearMessages();
+    if (!clean) {
+      setErrorMsg('Wpisz nazwę nowego kamienia (np. Opal, Topaz, Rubin, Ametyst).');
+      return;
+    }
+    if (clean.toLocaleLowerCase('pl-PL') === 'wszystkie kamienie') {
+      setErrorMsg('Nazwa „Wszystkie kamienie” jest zarezerwowana dla pełnej listy wyrobów.');
+      return;
+    }
+    const existing = availableGemstones.find(
+      (gem) => gem.toLocaleLowerCase('pl-PL') === clean.toLocaleLowerCase('pl-PL')
+    );
+    if (existing) {
+      if (selectAfterAdd) {
+        setProdGemstone(existing);
+        setInlineGemstoneName('');
+        setInlineGemstoneOpen(false);
+      }
+      setFeedback(`Kamień „${existing}” już istnieje na liście.`);
+      return;
+    }
+
+    const nextGemstones = [...availableGemstones, clean];
+    setDraftContent((prev) => ({ ...prev, gemstoneTypes: nextGemstones }));
+    await saveSiteContent(
+      { gemstoneTypes: nextGemstones },
+      `Dodano nowy typ kamienia „${clean}”.`
+    );
+    if (selectAfterAdd) {
+      setProdGemstone(clean);
+      setInlineGemstoneName('');
+      setInlineGemstoneOpen(false);
+    } else {
+      setNewGemstoneName('');
+    }
+  };
+
+  const handleDeleteGemstone = async (gemstoneToRemove: string) => {
+    clearMessages();
+    if (availableGemstones.length <= 1) {
+      setErrorMsg('Na liście musi pozostać co najmniej jeden typ kamienia.');
+      return;
+    }
+    const assignedCount = products.filter((p) => p.gemstone === gemstoneToRemove).length;
+    if (assignedCount > 0) {
+      setErrorMsg(
+        `Kamień „${gemstoneToRemove}” jest przypisany do ${assignedCount} wyrobów. Zmień najpierw kamień w tych wyrobach, aby go usunąć.`
+      );
+      return;
+    }
+
+    const nextGemstones = availableGemstones.filter((gem) => gem !== gemstoneToRemove);
+    setDraftContent((prev) => ({ ...prev, gemstoneTypes: nextGemstones }));
+    await saveSiteContent(
+      { gemstoneTypes: nextGemstones },
+      `Usunięto typ kamienia „${gemstoneToRemove}”.`
+    );
+    if (prodGemstone === gemstoneToRemove && nextGemstones[0]) {
+      setProdGemstone(nextGemstones[0]);
     }
   };
 
@@ -935,6 +1012,21 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
                       <Tag className="h-3.5 w-3.5" aria-hidden="true" />
                       Kategorie ({availableCategories.length})
                     </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        clearMessages();
+                        setCatalogSubTab('gemstones');
+                      }}
+                      className={`inline-flex items-center gap-1.5 border px-3.5 py-1.5 text-xs font-medium cursor-pointer transition-colors ${
+                        catalogSubTab === 'gemstones'
+                          ? 'border-[#C8A97E] bg-[#C8A97E]/15 text-[#FAF9F6]'
+                          : 'border-white/12 bg-[#18181B] text-[#C7C1B5] hover:text-[#FAF9F6]'
+                      }`}
+                    >
+                      <Gem className="h-3.5 w-3.5" aria-hidden="true" />
+                      Kamienie ({availableGemstones.length})
+                    </button>
                   </div>
 
                   {catalogSubTab === 'list' && (
@@ -1035,6 +1127,92 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
                       </ul>
                     </div>
                   </div>
+                ) : catalogSubTab === 'gemstones' ? (
+                  <div className="space-y-5">
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        handleAddGemstone(newGemstoneName, false);
+                      }}
+                      className={SECTION_CARD_CLASS}
+                    >
+                      <div>
+                        <h3 className="text-base font-medium text-[#FAF9F6]">
+                          Dodaj nowy typ kamienia
+                        </h3>
+                        <p className="mt-1 text-xs text-[#A8A29E]">
+                          Dodane kamienie od razu pojawiają się w filtrze „Kamień szlachetny” w
+                          galerii oraz przy dodawaniu i edycji wyrobów.
+                        </p>
+                      </div>
+                      <div className="flex flex-col sm:flex-row gap-2.5">
+                        <input
+                          type="text"
+                          value={newGemstoneName}
+                          onChange={(e) => setNewGemstoneName(e.target.value)}
+                          placeholder="np. Opal, Topaz, Ametyst, Akwamaryn, Granat, Turmalin, Onyks..."
+                          className="h-11 flex-1 border border-white/15 bg-[#111113] px-3 text-sm text-[#FAF9F6] placeholder:text-[#7F7A70] focus:border-[#C8A97E] focus:outline-none"
+                        />
+                        <button
+                          type="submit"
+                          disabled={saving}
+                          className="inline-flex h-11 items-center justify-center gap-2 bg-[#C8A97E] px-5 text-xs font-semibold text-[#111113] transition-colors hover:bg-[#D8BC95] disabled:opacity-60 whitespace-nowrap shrink-0 cursor-pointer"
+                        >
+                          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                          Dodaj kamień
+                        </button>
+                      </div>
+                    </form>
+
+                    <div className="border border-white/10 bg-[#18181B]">
+                      <div className="border-b border-white/10 px-4 py-3 text-xs font-medium text-[#C7C1B5]">
+                        Aktywne typy kamieni w galerii ({availableGemstones.length})
+                      </div>
+                      <ul className="divide-y divide-white/10">
+                        {availableGemstones.map((gem) => {
+                          const count = products.filter((p) => p.gemstone === gem).length;
+                          const canDelete = count === 0 && availableGemstones.length > 1;
+                          return (
+                            <li
+                              key={gem}
+                              className="flex items-center justify-between gap-4 px-4 py-3"
+                            >
+                              <div className="min-w-0">
+                                <p className="text-sm font-medium text-[#FAF9F6] truncate">{gem}</p>
+                                <p className="text-xs text-[#A8A29E] tabular-nums">
+                                  {count === 0
+                                    ? 'Brak przypisanych wyrobów'
+                                    : count === 1
+                                    ? '1 przypisany wyrób'
+                                    : count % 10 >= 2 &&
+                                      count % 10 <= 4 &&
+                                      (count % 100 < 12 || count % 100 > 14)
+                                    ? `${count} przypisane wyroby`
+                                    : `${count} przypisanych wyrobów`}
+                                </p>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteGemstone(gem)}
+                                disabled={saving || !canDelete}
+                                title={
+                                  count > 0
+                                    ? 'Zmień kamień w przypisanych wyrobach, aby usunąć ten typ'
+                                    : availableGemstones.length <= 1
+                                    ? 'Musi pozostać co najmniej jeden typ kamienia'
+                                    : `Usuń kamień ${gem}`
+                                }
+                                className="inline-flex items-center gap-1 border border-white/12 px-3 py-1.5 text-xs text-[#A8A29E] hover:border-red-400/50 hover:text-red-300 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer shrink-0 transition-colors"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                Usuń
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+                  </div>
                 ) : catalogSubTab === 'list' ? (
                   <ul className="divide-y divide-white/10 border border-white/10 bg-[#18181B]">
                     {products.map((item) => (
@@ -1054,7 +1232,7 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
                               <span className="text-[#C8A97E] font-medium">
                                 Nr kat. {getCatalogNumber(item, products.indexOf(item))}
                               </span>{' '}
-                              · {item.category} · {item.metal}
+                              · {item.category} · {item.metal} · {item.gemstone}
                               {getPieceImages(item).length > 1
                                 ? ` · ${getPieceImages(item).length} zdjęcia`
                                 : ''}
@@ -1268,18 +1446,54 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
                         </select>
                       </div>
                       <div>
-                        <label className={LABEL_CLASS}>Kamień szlachetny</label>
+                        <div className="flex items-center justify-between gap-2 mb-1.5">
+                          <label className="block text-xs font-medium text-[#D4CFC5]">
+                            Kamień szlachetny
+                          </label>
+                          <button
+                            type="button"
+                            onClick={() => setInlineGemstoneOpen((prev) => !prev)}
+                            className="text-[11px] font-medium text-[#C8A97E] hover:underline cursor-pointer"
+                          >
+                            {inlineGemstoneOpen ? 'Zamknij' : '+ Nowy kamień'}
+                          </button>
+                        </div>
                         <select
                           value={prodGemstone}
                           onChange={(e) => setProdGemstone(e.target.value as GemstoneType)}
                           className={INPUT_CLASS}
                         >
-                          {GEMSTONE_TYPES.filter((g) => g !== 'Wszystkie kamienie').map((g) => (
+                          {availableGemstones.map((g) => (
                             <option key={g} value={g}>
                               {g}
                             </option>
                           ))}
                         </select>
+                        {inlineGemstoneOpen && (
+                          <div className="mt-2 flex gap-2">
+                            <input
+                              type="text"
+                              value={inlineGemstoneName}
+                              onChange={(e) => setInlineGemstoneName(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') {
+                                  e.preventDefault();
+                                  handleAddGemstone(inlineGemstoneName, true);
+                                }
+                              }}
+                              placeholder="np. Opal, Topaz, Ametyst"
+                              className={INPUT_COMPACT_CLASS}
+                            />
+                            <button
+                              type="button"
+                              disabled={saving}
+                              onClick={() => handleAddGemstone(inlineGemstoneName, true)}
+                              className="bg-[#C8A97E] px-3 text-xs font-semibold text-[#111113] hover:bg-[#D8BC95] disabled:opacity-60 whitespace-nowrap cursor-pointer"
+                            >
+                              Dodaj
+                            </button>
+                          </div>
+                        )}
                       </div>
                       <div>
                         <label className={LABEL_CLASS}>Dostępność</label>

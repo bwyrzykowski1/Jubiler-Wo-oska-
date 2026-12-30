@@ -1,4 +1,4 @@
-import { DEFAULT_PRODUCT_CATEGORIES } from './jewelry';
+import { DEFAULT_GEMSTONE_TYPES, DEFAULT_PRODUCT_CATEGORIES } from './jewelry';
 
 export interface WorkshopHoursRow {
   days: string;
@@ -150,6 +150,7 @@ export interface SiteContent {
   servicePrices: ServicePriceItem[];
   bespokePrices: ServicePriceItem[];
   productCategories?: string[];
+  gemstoneTypes?: string[];
 }
 
 export const WORKSHOP_INFO: WorkshopInfo = {
@@ -167,13 +168,13 @@ export const WORKSHOP_INFO: WorkshopInfo = {
   email: '',
   mapsShortUrl: 'https://maps.app.goo.gl/zGVzuUZWmBH7AUN26',
   mapsDestinationQuery: 'Jubiler Wołoska, Antoniego Edwarda Odyńca pawilon 7, 02-507 Warszawa',
-  facebookUrl: 'https://www.facebook.com/',
-  instagramUrl: 'https://www.instagram.com/',
+  facebookUrl: 'https://www.facebook.com/JubilerWoloska',
+  instagramUrl: 'https://www.instagram.com/jubiler.woloska/',
   hoursNote:
     'Pracownia ma charakter kameralnego punktu rzemieślniczego — przed wizytą prosimy o krótki telefon w celu potwierdzenia obecności mistrza złotnika.',
   typicalHours: [
-    { days: 'Poniedziałek – Piątek', hours: '10:00 – 17:30 (zalecamy potwierdzenie tel.)' },
-    { days: 'Sobota', hours: '10:00 – 14:00 (po wcześniejszym umówieniu)' },
+    { days: 'Poniedziałek – Piątek', hours: '11:00 – 18:00' },
+    { days: 'Sobota', hours: '10:00 – 13:00' },
     { days: 'Niedziela', hours: 'Nieczynne' },
   ],
 };
@@ -406,6 +407,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
   servicePrices: SERVICE_PRICES,
   bespokePrices: BESPOKE_PRICES,
   productCategories: DEFAULT_PRODUCT_CATEGORIES,
+  gemstoneTypes: DEFAULT_GEMSTONE_TYPES,
 };
 
 export function mergeSiteContentWithDefaults(partial?: Partial<SiteContent> | null): SiteContent {
@@ -483,5 +485,9 @@ export function mergeSiteContentWithDefaults(partial?: Partial<SiteContent> | nu
       Array.isArray(partial.productCategories) && partial.productCategories.length > 0
         ? partial.productCategories
         : DEFAULT_SITE_CONTENT.productCategories,
+    gemstoneTypes:
+      Array.isArray(partial.gemstoneTypes) && partial.gemstoneTypes.length > 0
+        ? partial.gemstoneTypes
+        : DEFAULT_SITE_CONTENT.gemstoneTypes,
   };
 }

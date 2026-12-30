@@ -7,13 +7,7 @@ export type PreciousMetal =
   | 'Platyna 950'
   | 'Srebro 925';
 
-export type GemstoneType =
-  | 'Diament / Brylant'
-  | 'Szafir'
-  | 'Szmaragd'
-  | 'Tanzanit'
-  | 'Perła naturalna'
-  | 'Bez kamienia';
+export type GemstoneType = string;
 
 export interface JewelryPiece {
   id: string;
@@ -81,6 +75,9 @@ export const DEFAULT_PRODUCT_CATEGORIES: ProductCategory[] = [
   'Pierścionki',
   'Naszyjniki',
   'Zaręczynowe',
+  'Sygnety',
+  'Zawieszki / Wisiorki',
+  'Kolczyki',
 ];
 
 export const PRODUCT_CATEGORIES: ('Wszystkie' | ProductCategory)[] = [
@@ -129,185 +126,277 @@ export const PRECIOUS_METALS: ('Wszystkie kruszce' | PreciousMetal)[] = [
   'Srebro 925',
 ];
 
-export const GEMSTONE_TYPES: ('Wszystkie kamienie' | GemstoneType)[] = [
-  'Wszystkie kamienie',
+export const DEFAULT_GEMSTONE_TYPES: GemstoneType[] = [
   'Diament / Brylant',
   'Szafir',
   'Szmaragd',
+  'Rubin',
   'Tanzanit',
+  'Opal',
+  'Topaz',
+  'Koral',
+  'Kocie oko',
   'Perła naturalna',
   'Bez kamienia',
 ];
+
+export const GEMSTONE_TYPES: ('Wszystkie kamienie' | GemstoneType)[] = [
+  'Wszystkie kamienie',
+  ...DEFAULT_GEMSTONE_TYPES,
+];
+
+export function mergeGemstoneTypes(
+  configured?: string[],
+  products?: Array<{ gemstone: string }>
+): string[] {
+  const source =
+    Array.isArray(configured) && configured.length > 0
+      ? configured
+      : DEFAULT_GEMSTONE_TYPES;
+  const seen = new Set<string>();
+  const result: string[] = [];
+
+  const pushUnique = (raw: string) => {
+    const clean = String(raw || '').trim();
+    if (!clean) return;
+    const key = clean.toLocaleLowerCase('pl-PL');
+    if (key === 'wszystkie kamienie' || seen.has(key)) return;
+    seen.add(key);
+    result.push(clean);
+  };
+
+  for (const gem of source) {
+    pushUnique(gem);
+  }
+  if (Array.isArray(products)) {
+    for (const item of products) {
+      pushUnique(item.gemstone);
+    }
+  }
+
+  return result.length > 0 ? result : [...DEFAULT_GEMSTONE_TYPES];
+}
 
 export const HERO_IMAGE = '/src/assets/images/hero_atelier_showcase_1794550928029.jpg';
 export const WORKSHOP_BENCH_IMAGE = '/src/assets/images/atelier_craft_bench_1794550928298.jpg';
 
 export const JEWELRY_COLLECTION: JewelryPiece[] = [
   {
-    id: 'local-1795202829775',
-    catalogNumber: 'JW-001',
-    name: 'Jezus',
-    category: 'Pierścionki',
+    id: 'local-1798636002385',
+    catalogNumber: 'JW-010',
+    name: 'Sygnet z kocim okiem i żłobioną szyną',
+    category: 'Sygnety',
     metal: 'Złoto żółte 585',
-    gemstone: 'Diament / Brylant',
-    gemstoneSpecs: 'Diament / Brylant',
+    gemstone: 'Kocie oko',
+    gemstoneSpecs: 'Kocie oko',
     weightGrams: '—',
     leadTime: '10–14 dni roboczych',
     availability: 'Dostępny w pracowni',
-    image: '/src/assets/images/jezus_local_1795202829775.jpg',
-    model3dUrl:
-      'https://ijewel3d.com/drive/files/Nbx00KwKTw-_wumOvB9tmw/embedded?slug=Nbx00KwKTw-_wumOvB9tmw&isTitle=true&isRemoveHologram=false&isRemoveLogo=false&isRemoveLogoLink=false&isRemoveLoadingBgImg=true&isShowPrompt=true&isTurntableAnimation=false&isAutoplay=false&isTransparentBackground=false&isConfigurator=true&isEnabledZoom=true&isShare=true&isShowModelInfo=false&isQuality=true&isResetView=true&isRotateCamera=true&isPlayCameraViews=true&isPlayAnimations=true&isFitObject=true&isFullScreen=true',
-    shortNote: 'Autorski wyrób wykonany ręcznie w pracowni.',
-    craftDetails: 'Autorski wyrób wykonany ręcznie.',
-    isNew: true,
-  },
-  {
-    id: 'local-1794638125069',
-    catalogNumber: 'JW-002',
-    name: 'Est',
-    category: 'Pierścionki',
-    metal: 'Złoto żółte 585',
-    gemstone: 'Diament / Brylant',
-    gemstoneSpecs: 'Diament / Brylant',
-    weightGrams: '—',
-    leadTime: '10–14 dni roboczych',
-    availability: 'Dostępny w pracowni',
-    image: '/src/assets/images/est_local_1794638125069.jpg',
-    shortNote: 'Autorski wyrób wykonany ręcznie w pracowni.',
-    craftDetails: 'Autorski wyrób wykonany ręcznie.',
-    isNew: true,
-  },
-  {
-    id: 'soliter-mokotow-585',
-    catalogNumber: 'JW-003',
-    name: 'Soliter „Mokotów” z brylantem',
-    category: 'Zaręczynowe',
-    metal: 'Złoto żółte 585',
-    gemstone: 'Diament / Brylant',
-    gemstoneSpecs: 'Brylant 0,55 ct · czystość VS1 · barwa F · certyfikat GIA',
-    weightGrams: '3,40 g',
-    leadTime: '10–14 dni roboczych',
-    availability: 'Dostępny w pracowni',
-    image: '/src/assets/images/ring_diamond_gold_1794550927289.jpg',
-    shortNote: 'Klasyczna czterokrapowa korona osadzona na smukłej, ręcznie kutej szynie.',
+    image: '/assets/catalog/jw-010-1.jpg',
+    images: [
+      '/assets/catalog/jw-010-1.jpg',
+      '/assets/catalog/jw-010-2.jpg',
+      '/assets/catalog/jw-010-3.jpg',
+    ],
+    shortNote:
+      'Czysta smuga światła przecina głęboką czerń owalnego kaboszonu jak nocny horyzont, a równoległe żłobienia ramion prowadzą ciepłe refleksy złota wprost ku czarnemu lustru.',
     craftDetails:
-      'Szyna wykuta ręcznie z litego złota próby 585 o subtelnym przekroju soczewkowym dla codziennej wygody noszenia. Wysoko otwarta korona wpuszcza światło pod każdym kątem.',
+      'Czysta smuga światła przecina głęboką czerń owalnego kaboszonu jak nocny horyzont, a równoległe żłobienia ramion prowadzą ciepłe refleksy złota wprost ku czarnemu lustru.',
     isNew: true,
   },
   {
-    id: 'ceylon-sapphire-pt950',
-    catalogNumber: 'JW-004',
-    name: 'Pierścionek „Odyńca” z szafirem cejlońskim',
-    category: 'Zaręczynowe',
-    metal: 'Platyna 950',
-    gemstone: 'Szafir',
-    gemstoneSpecs: 'Szafir naturalny 1,45 ct (szlif owalny) + 2 brylanty bagietkowe 0,24 ct',
-    weightGrams: '5,10 g',
-    leadTime: '14–21 dni roboczych',
-    availability: 'Pojedynczy egzemplarz',
-    image: '/src/assets/images/ring_sapphire_whitegold_1794550925514.jpg',
-    shortNote: 'Królewski błękit naturalnego szafiru w towarzystwie diamentowych bagietek.',
-    craftDetails:
-      'Wykonany w czystej platynie próby 950, która nie wymaga rodowania i zachowuje naturalny chłodny blask. Kamień centralny dobrany pod mikroskopem ze względu na głębię barwy.',
-    isNew: true,
-  },
-  {
-    id: 'bezel-emerald-rose585',
-    catalogNumber: 'JW-005',
-    name: 'Pierścionek „Szmaragdowy Kadr”',
-    category: 'Pierścionki',
-    metal: 'Złoto różowe 585',
-    gemstone: 'Szmaragd',
-    gemstoneSpecs: 'Szmaragd kolumbijski 1,10 ct · szlif szmaragdowy',
-    weightGrams: '4,25 g',
-    leadTime: '14 dni roboczych',
-    availability: 'Na zamówienie',
-    image: '/src/assets/images/ring_emerald_rosegold_1794550927652.jpg',
-    shortNote: 'Nowoczesna, pełna oprawa bezlowa chroniąca narożniki szmaragdu.',
-    craftDetails:
-      'Ręcznie dopasowana pełna oprawa (bezel) z ciepłego różowego złota bezpiecznie otula delikatne krawędzie szmaragdu, podkreślając geometryczny charakter szlifu.',
-    isNew: true,
-  },
-  {
-    id: 'naszyjnik-soliter-bezel',
-    catalogNumber: 'JW-006',
-    name: 'Naszyjnik „Światło” z diamentem w oprawie pełnej',
-    category: 'Naszyjniki',
-    metal: 'Złoto żółte 585',
-    gemstone: 'Diament / Brylant',
-    gemstoneSpecs: 'Brylant 0,28 ct · barwa G · czystość SI1',
-    weightGrams: '2,65 g',
-    leadTime: '7–10 dni roboczych',
-    availability: 'Dostępny w pracowni',
-    image: '/src/assets/images/necklace_solitaire_gold_1794550928315.jpg',
-    shortNote: 'Minimalistyczny punkt światła zawieszony na pełnym łańcuszku ankierowym.',
-    craftDetails:
-      'Łańcuszek o długości 42 cm z regulacją na 45 cm, połączony na stałe z ręcznie toczoną oprawą bezlową, dzięki czemu zawieszka zawsze układa się centralnie.',
-    isNew: true,
-  },
-  {
-    id: 'naszyjnik-tanzanit-biale',
-    catalogNumber: 'JW-007',
-    name: 'Naszyjnik „Kropla Tanzanitu”',
-    category: 'Naszyjniki',
-    metal: 'Złoto białe 585',
-    gemstone: 'Tanzanit',
-    gemstoneSpecs: 'Tanzanit naturalny 1,80 ct (łezka) + brylanty w krawatce 0,08 ct',
-    weightGrams: '3,80 g',
-    leadTime: '12–14 dni roboczych',
-    availability: 'Pojedynczy egzemplarz',
-    image: '/src/assets/images/necklace_tanzanite_platinum_1794550928343.jpg',
-    shortNote: 'Głęboki fioletowo-niebieski tanzanit zawieszony pod diamentową krawatką.',
-    craftDetails:
-      'Białe złoto wzbogacone palladem, wykończone warstwą czystego rodu. Kamień osadzony w trzech delikatnych łapkach dla maksymalnej ekspozycji pleochroizmu.',
-    isNew: true,
-  },
-  {
-    id: 'naszyjnik-perla-slodkowodna',
-    catalogNumber: 'JW-008',
-    name: 'Naszyjnik „Perła Wołoska”',
-    category: 'Naszyjniki',
-    metal: 'Złoto żółte 585',
-    gemstone: 'Perła naturalna',
-    gemstoneSpecs: 'Perła słodkowodna klasy AAA · średnica 10,5 mm',
-    weightGrams: '3,95 g',
-    leadTime: '5–7 dni roboczych',
-    availability: 'Dostępny w pracowni',
-    image: '/src/assets/images/necklace_pearl_gold_1794550928847.jpg',
-    shortNote: 'Lśniąca perła o naturalnym połysku na klasycznym złotym splocie.',
-    craftDetails:
-      'Każda perła selekcjonowana indywidualnie pod kątem idealnej sferyczności i ciepłego orientu. Zapięcie typu federing z ręcznie wybijaną cechą probierczą.',
-  },
-  {
-    id: 'pierscionek-srebro-mlotkowane',
+    id: 'local-1798635765036',
     catalogNumber: 'JW-009',
-    name: 'Pierścionek „Faktura Ręki” bez kamienia',
+    name: 'Pierścionek art déco z ażurową ramą i perełkowaniem',
     category: 'Pierścionki',
     metal: 'Srebro 925',
-    gemstone: 'Bez kamienia',
-    gemstoneSpecs: 'Ręcznie młotkowana powierzchnia satynowa · szerokość 4,5 mm',
-    weightGrams: '4,80 g',
-    leadTime: '5 dni roboczych',
-    availability: 'Dostępny w pracowni',
-    image: '/src/assets/images/hero_atelier_showcase_1794550928029.jpg',
-    shortNote: 'Surowa, rzeźbiarska obrączka ze srebra wysokiej próby o delikatnym fasetowaniu.',
+    gemstone: 'Diament / Brylant',
+    gemstoneSpecs: 'Diament / Brylant',
+    weightGrams: '—',
+    leadTime: '10–14 dni roboczych',
+    availability: 'Pojedynczy egzemplarz',
+    image: '/assets/catalog/jw-009-1.jpg',
+    images: [
+      '/assets/catalog/jw-009-1.jpg',
+      '/assets/catalog/jw-009-2.jpg',
+      '/assets/catalog/jw-009-3.jpg',
+    ],
+    shortNote:
+      'Geometryczna rama z delikatnym żebrowaniem i perełkowaniem otula centralny brylant jak architektoniczny portal światła, a dzielone ramiona z mikrokamieniami prowadzą wzrok w stronę ażurowej galerii nad czarnym lustrem.',
     craftDetails:
-      'Każdy ślad młotka cyzelerskiego jest niepowtarzalny. Powierzchnia wykańczana szczotką mosiężną dla miękkiego, jedwabistego połysku.',
+      'Geometryczna rama z delikatnym żebrowaniem i perełkowaniem otula centralny brylant jak architektoniczny portal światła, a dzielone ramiona z mikrokamieniami prowadzą wzrok w stronę ażurowej galerii nad czarnym lustrem.',
+    isNew: true,
   },
   {
-    id: 'pierscionek-biale-zloto-diament',
-    catalogNumber: 'JW-010',
-    name: 'Pierścionek „Harmonia” w białym złocie',
-    category: 'Pierścionki',
-    metal: 'Złoto białe 585',
-    gemstone: 'Diament / Brylant',
-    gemstoneSpecs: 'Brylant 0,40 ct · czystość VVS2 · barwa E',
-    weightGrams: '3,60 g',
+    id: 'local-1798635612893',
+    catalogNumber: 'JW-008',
+    name: 'Wiszące opale w skręcanej ramie z filigranem',
+    category: 'Kolczyki',
+    metal: 'Złoto żółte 585',
+    gemstone: 'Opal',
+    gemstoneSpecs: 'Opal',
+    weightGrams: '—',
     leadTime: '10–14 dni roboczych',
     availability: 'Na zamówienie',
-    image: '/src/assets/images/ring_diamond_gold_1794550927289.jpg',
-    shortNote: 'Chłodna elegancja białego złota i wyjątkowo czysty brylant.',
+    image: '/assets/catalog/jw-008-1.jpg',
+    images: ['/assets/catalog/jw-008-1.jpg'],
+    shortNote:
+      'Opalizujące tafle kamieni migoczą jak zorza zamknięta w skręconym warkoczu złota, a perełkowane zawieszki opadają niczym krople światła nad czarnym lustrem.',
     craftDetails:
-      'Precyzyjna oprawa mikroskopowa gwarantuje trwałość mocowania na dziesięciolecia codziennego noszenia.',
+      'Opalizujące tafle kamieni migoczą jak zorza zamknięta w skręconym warkoczu złota, a perełkowane zawieszki opadają niczym krople światła nad czarnym lustrem.',
+    isNew: true,
+  },
+  {
+    id: 'local-1798635474473',
+    catalogNumber: 'JW-007',
+    name: 'Filigranowa zawieszka z rubinem i perełkowaniem',
+    category: 'Zawieszki / Wisiorki',
+    metal: 'Złoto żółte 585',
+    gemstone: 'Rubin',
+    gemstoneSpecs: 'Rubin',
+    weightGrams: '—',
+    leadTime: '10–14 dni roboczych',
+    availability: 'Na zamówienie',
+    image: '/assets/catalog/jw-007-1.jpg',
+    images: ['/assets/catalog/jw-007-1.jpg'],
+    shortNote:
+      'Głęboka czerwień owalnego rubinu płonie w sercu koronkowego filigranu, a drobne, chłodne kamienie rozświetlają perełkowane łuki niczym szron na ciepłym złocie.',
+    craftDetails:
+      'Głęboka czerwień owalnego rubinu płonie w sercu koronkowego filigranu, a drobne, chłodne kamienie rozświetlają perełkowane łuki niczym szron na ciepłym złocie.',
+    isNew: true,
+  },
+  {
+    id: 'local-1798635273494',
+    catalogNumber: 'JW-006',
+    name: 'Gałązka z perełkowaniem i brylantami',
+    category: 'Pierścionki',
+    metal: 'Złoto żółte 585',
+    gemstone: 'Diament / Brylant',
+    gemstoneSpecs: 'Diament / Brylant',
+    weightGrams: '—',
+    leadTime: '10–14 dni roboczych',
+    availability: 'Na zamówienie',
+    image: '/assets/catalog/jw-006-1.jpg',
+    images: ['/assets/catalog/jw-006-1.jpg', '/assets/catalog/jw-006-2.jpg'],
+    shortNote:
+      'Delikatne gałązki ze złota rozplatają się jak żywy pęd światła, a każdy listek z perełkowaniem trzyma drobny brylant niczym kroplę rosy zawieszoną nad czarnym lustrem.',
+    craftDetails:
+      'Delikatne gałązki ze złota rozplatają się jak żywy pęd światła, a każdy listek z perełkowaniem trzyma drobny brylant niczym kroplę rosy zawieszoną nad czarnym lustrem.',
+    isNew: true,
+  },
+  {
+    id: 'local-1798635172703',
+    catalogNumber: 'JW-005',
+    name: 'Trylogia heksagonalna z filigranem',
+    category: 'Pierścionki',
+    metal: 'Złoto żółte 585',
+    gemstone: 'Diament / Brylant',
+    gemstoneSpecs: 'Diament / Brylant',
+    weightGrams: '—',
+    leadTime: '10–14 dni roboczych',
+    availability: 'Na zamówienie',
+    image: '/assets/catalog/jw-005-1.jpg',
+    images: [
+      '/assets/catalog/jw-005-1.jpg',
+      '/assets/catalog/jw-005-2.jpg',
+      '/assets/catalog/jw-005-3.jpg',
+    ],
+    shortNote:
+      'Sześciokątne ramki z delikatnym perełkowaniem domykają brylanty jak architektoniczne klatki na światło, a ażurowy filigran szyny prowadzi refleksy niczym misterny ornament na tafli czarnego lustra.',
+    craftDetails:
+      'Sześciokątne ramki z delikatnym perełkowaniem domykają brylanty jak architektoniczne klatki na światło, a ażurowy filigran szyny prowadzi refleksy niczym misterny ornament na tafli czarnego lustra.',
+    isNew: true,
+  },
+  {
+    id: 'local-1798634934476',
+    catalogNumber: 'JW-004',
+    name: 'Owalny koral w falującej ramie',
+    category: 'Pierścionki',
+    metal: 'Srebro 925',
+    gemstone: 'Koral',
+    gemstoneSpecs: 'Koral',
+    weightGrams: '—',
+    leadTime: '10–14 dni roboczych',
+    availability: 'Pojedynczy egzemplarz',
+    image: '/assets/catalog/jw-004-1.jpg',
+    images: [
+      '/assets/catalog/jw-004-1.jpg',
+      '/assets/catalog/jw-004-2.jpg',
+      '/assets/catalog/jw-004-3.jpg',
+    ],
+    shortNote:
+      'Ciepła, łososiowa kopuła koralu osadzona w gładkiej ramie spotyka tu dynamiczną, asymetryczną szynę — rzeźbiarskie wygięcia prowadzą światło jak fala po tafli czarnego lustra.',
+    craftDetails:
+      'Ciepła, łososiowa kopuła koralu osadzona w gładkiej ramie spotyka tu dynamiczną, asymetryczną szynę — rzeźbiarskie wygięcia prowadzą światło jak fala po tafli czarnego lustra.',
+    isNew: true,
+  },
+  {
+    id: 'local-1798634651051',
+    catalogNumber: 'JW-003',
+    name: 'Owalny opal w lustrzanej ramie',
+    category: 'Pierścionki',
+    metal: 'Złoto żółte 585',
+    gemstone: 'Opal',
+    gemstoneSpecs: 'Opal',
+    weightGrams: 'Do potwierdzenia',
+    leadTime: '10–14 dni roboczych',
+    availability: 'Na zamówienie',
+    image: '/assets/catalog/jw-003-1.jpg',
+    images: [
+      '/assets/catalog/jw-003-1.jpg',
+      '/assets/catalog/jw-003-2.jpg',
+      '/assets/catalog/jw-003-3.jpg',
+    ],
+    shortNote:
+      'Głęboka toń opalu, w której turkus i zieleń migoczą jak podwodny pejzaż, została zamknięta w gładkiej, pełnej ramie ze złota — czysta, rzeźbiarska szyna podkreśla organiczny blask kamienia bez zbędnych detali.',
+    craftDetails:
+      'Głęboka toń opalu, w której turkus i zieleń migoczą jak podwodny pejzaż, została zamknięta w gładkiej, pełnej ramie ze złota — czysta, rzeźbiarska szyna podkreśla organiczny blask kamienia bez zbędnych detali.',
+    isNew: true,
+  },
+  {
+    id: 'local-1798634492868',
+    catalogNumber: 'JW-002',
+    name: 'Sygnet heraldyczny',
+    category: 'Sygnety',
+    metal: 'Złoto żółte 585',
+    gemstone: 'Bez kamienia',
+    gemstoneSpecs: 'Bez kamienia',
+    weightGrams: 'Do potwierdzenia',
+    leadTime: '10–14 dni roboczych',
+    availability: 'Na zamówienie',
+    image: '/assets/catalog/jw-002-1.jpg',
+    images: [
+      '/assets/catalog/jw-002-1.jpg',
+      '/assets/catalog/jw-002-2.jpg',
+      '/assets/catalog/jw-002-3.jpg',
+    ],
+    shortNote:
+      'Płaskorzeźba o szlachetnym, lekko satynowanym dnie kontrastuje z lustrzaną ramą i płynną szyna — światło rzeźbi każdy detal herbu jak na historycznej pieczęci.',
+    craftDetails:
+      'Płaskorzeźba o szlachetnym, lekko satynowanym dnie kontrastuje z lustrzaną ramą i płynną szyna — światło rzeźbi każdy detal herbu jak na historycznej pieczęci.',
+    isNew: true,
+  },
+  {
+    id: 'local-1798633534805',
+    catalogNumber: 'JW-001',
+    name: 'Pierścionek z podwójną aureolą pavé',
+    category: 'Pierścionki',
+    metal: 'Złoto żółte 585',
+    gemstone: 'Diament / Brylant',
+    gemstoneSpecs: 'Do potwierdzenia',
+    weightGrams: 'Do potwierdzenia',
+    leadTime: '10–14 dni roboczych',
+    availability: 'Na zamówienie',
+    image: '/assets/catalog/jw-001-1.jpg',
+    images: [
+      '/assets/catalog/jw-001-1.jpg',
+      '/assets/catalog/jw-001-2.jpg',
+      '/assets/catalog/jw-001-3.jpg',
+    ],
+    shortNote:
+      'Rzeźbiarska kompozycja, w której świetlista, podwójna aureola mikrobrylantów otula centralny kamień jak koronkowy krąg światła. Pod nią kryje się architektoniczna, ażurowa galeria, wpuszczająca promienie pod każdym kątem, a smukła szyna z subtelnym pavé prowadzi wzrok ku lustrzanemu wykończeniu złota',
+    craftDetails:
+      'Rzeźbiarska kompozycja, w której świetlista, podwójna aureola mikrobrylantów otula centralny kamień jak koronkowy krąg światła. Pod nią kryje się architektoniczna, ażurowa galeria, wpuszczająca promienie pod każdym kątem, a smukła szyna z subtelnym pavé prowadzi wzrok ku lustrzanemu wykończeniu złota',
+    isNew: true,
   },
 ];

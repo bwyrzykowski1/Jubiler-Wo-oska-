@@ -15,9 +15,9 @@ import {
   ZoomIn,
 } from 'lucide-react';
 import {
-  GEMSTONE_TYPES,
   getCatalogNumber,
   getPieceImages,
+  mergeGemstoneTypes,
   mergeProductCategories,
   PRECIOUS_METALS,
 } from '../data/jewelry';
@@ -39,6 +39,7 @@ import { ImageLightbox } from './ImageLightbox';
 interface GalleryViewProps {
   products: JewelryPiece[];
   productCategories?: string[];
+  gemstoneTypes?: string[];
   heroContent: HeroContent;
   homeServices: HomeServiceItem[];
   gallerySection: GallerySectionContent;
@@ -55,6 +56,7 @@ type SortOrder = 'newest' | 'code-asc' | 'code-desc';
 export const GalleryView: React.FC<GalleryViewProps> = ({
   products,
   productCategories,
+  gemstoneTypes,
   heroContent,
   homeServices,
   gallerySection,
@@ -68,6 +70,11 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
   const availableCategories = useMemo(
     () => ['Wszystkie', ...mergeProductCategories(productCategories, products)],
     [productCategories, products]
+  );
+
+  const availableGemstones = useMemo(
+    () => ['Wszystkie kamienie', ...mergeGemstoneTypes(gemstoneTypes, products)],
+    [gemstoneTypes, products]
   );
 
   const [selectedCategory, setSelectedCategory] = useState<'Wszystkie' | ProductCategory>('Wszystkie');
@@ -109,6 +116,12 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
       setSelectedCategory('Wszystkie');
     }
   }, [availableCategories, selectedCategory]);
+
+  useEffect(() => {
+    if (!availableGemstones.includes(selectedGemstone)) {
+      setSelectedGemstone('Wszystkie kamienie');
+    }
+  }, [availableGemstones, selectedGemstone]);
 
   const openPieceModal = (piece: JewelryPiece, mode: 'photo' | '3d' = 'photo') => {
     setModalMediaMode(mode === '3d' && piece.model3dUrl ? '3d' : 'photo');
@@ -463,7 +476,7 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
                 onChange={(e) => setSelectedGemstone(e.target.value as 'Wszystkie kamienie' | GemstoneType)}
                 className="h-11 w-full border border-white/14 bg-[#111113] px-3 text-sm text-[#FAF9F6] focus:border-[#C8A97E] focus:outline-none"
               >
-                {GEMSTONE_TYPES.map((gem) => (
+                {availableGemstones.map((gem) => (
                   <option key={gem} value={gem}>
                     {gem}
                   </option>

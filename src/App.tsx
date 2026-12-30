@@ -124,6 +124,7 @@ export default function App() {
             <GalleryView
               products={products}
               productCategories={siteContent.productCategories}
+              gemstoneTypes={siteContent.gemstoneTypes}
               heroContent={siteContent.heroContent}
               homeServices={siteContent.homeServices}
               gallerySection={siteContent.gallerySection}

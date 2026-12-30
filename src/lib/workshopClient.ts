@@ -226,7 +226,7 @@ export async function saveProductData(
       name: payload.name?.trim() || prev.name,
       category: payload.category?.trim() || prev.category,
       metal: payload.metal || prev.metal,
-      gemstone: payload.gemstone || prev.gemstone,
+      gemstone: payload.gemstone?.trim() || prev.gemstone,
       gemstoneSpecs: payload.gemstoneSpecs ?? prev.gemstoneSpecs,
       weightGrams: payload.weightGrams ?? prev.weightGrams,
       leadTime: payload.leadTime ?? prev.leadTime,
@@ -253,8 +253,8 @@ export async function saveProductData(
     name: payload.name.trim(),
     category: payload.category?.trim() || 'Pierścionki',
     metal: payload.metal || 'Złoto żółte 585',
-    gemstone: payload.gemstone || 'Diament / Brylant',
-    gemstoneSpecs: payload.gemstoneSpecs || payload.gemstone || 'Kamień naturalny',
+    gemstone: payload.gemstone?.trim() || 'Diament / Brylant',
+    gemstoneSpecs: payload.gemstoneSpecs || payload.gemstone?.trim() || 'Kamień naturalny',
     weightGrams: payload.weightGrams || '—',
     leadTime: payload.leadTime || '10–14 dni roboczych',
     availability: payload.availability || 'Dostępny w pracowni',
@@ -387,6 +387,7 @@ export async function saveSiteContentData(
     servicePrices: patch.servicePrices ?? current.servicePrices,
     bespokePrices: patch.bespokePrices ?? current.bespokePrices,
     productCategories: patch.productCategories ?? current.productCategories,
+    gemstoneTypes: patch.gemstoneTypes ?? current.gemstoneTypes,
   });
 
   await idbSet('siteContent', updated);
