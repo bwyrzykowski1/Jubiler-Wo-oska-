@@ -156,7 +156,7 @@ export interface SiteContent {
 export const WORKSHOP_INFO: WorkshopInfo = {
   brandName: 'Jubiler Wołoska',
   fullTitle: 'Pracownia Jubilerska Jubiler Wołoska',
-  logoUrl: '/assets/aistudio/Gemini_Generated_Image_4ccfbceba7e41919_61f72329.jpeg',
+  logoUrl: '/assets/logo.jpg',
   streetAddress: 'ul. Wołoska / Antoniego Edwarda Odyńca, pawilon 7',
   postalCity: '02-507 Warszawa (Mokotów)',
   landmark: 'Bazarek Wołoska — róg ul. Wołoskiej i A. E. Odyńca',
@@ -356,7 +356,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
     headline: 'Autorska biżuteria z serca Mokotowa',
     subheadline:
       'Ręcznie tworzone pierścionki, obrączki, naszyjniki i precyzyjna oprawa kamieni szlachetnych — od pierwszego szkicu i projektu 3D po gotowy wyrób z naszego warsztatu.',
-    image: '/assets/aistudio/Gemini_Generated_Image_4ccfbceba7e41919_61f72329.jpeg',
+    image: '/assets/logo.jpg',
     captionLeft: '',
     captionRight: 'ul. Wołoska / Antoniego Edwarda Odyńca, pawilon 7, 02-507 Warszawa (Mokotów)',
   },

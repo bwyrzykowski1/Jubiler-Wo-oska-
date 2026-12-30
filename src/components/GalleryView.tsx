@@ -94,15 +94,16 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
   const isHeroSvg =
     /\.svg(\?.*)?$/i.test(heroContent.image) ||
     heroContent.image.startsWith('data:image/svg+xml');
+  const isKnownSquareLogo = (imgUrl: string) =>
+    imgUrl.includes('/assets/logo.jpg') ||
+    imgUrl.includes('Gemini_Generated_Image_4ccfbceba7e41919_61f72329');
+
   const [heroIsSquare, setHeroIsSquare] = useState<boolean>(
-    () =>
-      isHeroSvg || heroContent.image.includes('Gemini_Generated_Image_4ccfbceba7e41919_61f72329')
+    () => isHeroSvg || isKnownSquareLogo(heroContent.image)
   );
 
   useEffect(() => {
-    setHeroIsSquare(
-      isHeroSvg || heroContent.image.includes('Gemini_Generated_Image_4ccfbceba7e41919_61f72329')
-    );
+    setHeroIsSquare(isHeroSvg || isKnownSquareLogo(heroContent.image));
     setFailedImages((prev) => {
       if (!prev.hero) return prev;
       const next = { ...prev };

@@ -31,6 +31,10 @@ export function resolveMediaUrl(src: string): string {
   if (BUNDLED_ASSETS[normalized]) {
     return BUNDLED_ASSETS[normalized];
   }
+  if (src.includes('Gemini_Generated_Image_4ccfbceba7e41919_61f72329')) {
+    const base = import.meta.env.BASE_URL || '/';
+    return `${base}assets/logo.jpg`;
+  }
   if (src.startsWith('/assets/')) {
     const base = import.meta.env.BASE_URL || '/';
     return `${base}${src.slice(1)}`;
