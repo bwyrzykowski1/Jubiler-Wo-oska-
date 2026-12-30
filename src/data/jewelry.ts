@@ -28,10 +28,32 @@ export interface JewelryPiece {
   leadTime: string;
   availability: 'Dostępny w pracowni' | 'Na zamówienie' | 'Pojedynczy egzemplarz';
   image: string;
+  images?: string[];
   model3dUrl?: string;
   shortNote: string;
   craftDetails: string;
   isNew?: boolean;
+}
+
+export const MAX_PRODUCT_IMAGES = 3;
+
+export function getPieceImages(piece: Pick<JewelryPiece, 'image' | 'images'>): string[] {
+  const raw = Array.isArray(piece.images) && piece.images.length > 0
+    ? piece.images
+    : [piece.image];
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const entry of raw) {
+    const clean = String(entry || '').trim();
+    if (!clean || seen.has(clean)) continue;
+    seen.add(clean);
+    result.push(clean);
+    if (result.length >= MAX_PRODUCT_IMAGES) break;
+  }
+  if (result.length === 0 && piece.image?.trim()) {
+    result.push(piece.image.trim());
+  }
+  return result;
 }
 
 export function getCatalogNumber(piece: JewelryPiece, fallbackIndex?: number): string {

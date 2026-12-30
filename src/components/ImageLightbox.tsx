@@ -12,13 +12,14 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
-import { getCatalogNumber } from '../data/jewelry';
+import { getCatalogNumber, getPieceImages } from '../data/jewelry';
 import type { JewelryPiece } from '../data/jewelry';
 import { resolveMediaUrl } from '../data/mediaAssets';
 
 interface ImageLightboxProps {
   items: JewelryPiece[];
   currentIndex: number;
+  initialPhotoIndex?: number;
   onChangeIndex: (nextIndex: number) => void;
   onClose: () => void;
   onOpenDetails?: (piece: JewelryPiece, mode?: 'photo' | '3d') => void;
@@ -32,11 +33,15 @@ const ZOOM_STEP = 0.65;
 export const ImageLightbox: React.FC<ImageLightboxProps> = ({
   items,
   currentIndex,
+  initialPhotoIndex = 0,
   onChangeIndex,
   onClose,
   onOpenDetails,
 }) => {
   const piece = items[currentIndex];
+  const pieceImages = piece ? getPieceImages(piece) : [];
+  const [photoIndex, setPhotoIndex] = useState(initialPhotoIndex);
+  const pendingPhotoIndexRef = useRef<number | null>(null);
   const [scale, setScale] = useState(1);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
@@ -123,22 +128,42 @@ export const ImageLightbox: React.FC<ImageLightboxProps> = ({
   );
 
   const goPrev = useCallback(() => {
+    if (photoIndex > 0) {
+      resetZoom();
+      setPhotoIndex((prev) => Math.max(0, prev - 1));
+      return;
+    }
     if (items.length <= 1) return;
     resetZoom();
-    onChangeIndex((currentIndex - 1 + items.length) % items.length);
-  }, [currentIndex, items.length, onChangeIndex, resetZoom]);
+    const prevIdx = (currentIndex - 1 + items.length) % items.length;
+    const prevPhotos = getPieceImages(items[prevIdx]);
+    pendingPhotoIndexRef.current = Math.max(0, prevPhotos.length - 1);
+    onChangeIndex(prevIdx);
+  }, [currentIndex, items, onChangeIndex, photoIndex, resetZoom]);
 
   const goNext = useCallback(() => {
+    if (photoIndex + 1 < pieceImages.length) {
+      resetZoom();
+      setPhotoIndex((prev) => prev + 1);
+      return;
+    }
     if (items.length <= 1) return;
     resetZoom();
+    pendingPhotoIndexRef.current = 0;
     onChangeIndex((currentIndex + 1) % items.length);
-  }, [currentIndex, items.length, onChangeIndex, resetZoom]);
+  }, [currentIndex, items.length, onChangeIndex, photoIndex, pieceImages.length, resetZoom]);
 
   useEffect(() => {
     resetZoom();
     setFailedSrc(null);
     setCopiedCode(false);
-  }, [currentIndex, resetZoom]);
+    if (pendingPhotoIndexRef.current !== null) {
+      setPhotoIndex(pendingPhotoIndexRef.current);
+      pendingPhotoIndexRef.current = null;
+    } else {
+      setPhotoIndex(initialPhotoIndex);
+    }
+  }, [currentIndex, initialPhotoIndex, resetZoom]);
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
@@ -220,9 +245,11 @@ export const ImageLightbox: React.FC<ImageLightboxProps> = ({
   if (!piece) return null;
 
   const catalogNumber = getCatalogNumber(piece, currentIndex);
-  const resolvedImage = resolveMediaUrl(piece.image);
+  const safePhotoIndex = Math.min(photoIndex, Math.max(0, pieceImages.length - 1));
+  const resolvedImage = resolveMediaUrl(pieceImages[safePhotoIndex] || piece.image);
   const imageBroken = failedSrc === resolvedImage;
   const zoomPercent = Math.round(scale * 100);
+  const canNavigate = items.length > 1 || pieceImages.length > 1;
 
   const handleCopyCatalogNumber = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -379,6 +406,16 @@ export const ImageLightbox: React.FC<ImageLightboxProps> = ({
               <span className="hidden sm:inline text-[#8E887E] tabular-nums">
                 {currentIndex + 1} / {items.length}
               </span>
+              {pieceImages.length > 1 && (
+                <>
+                  <span aria-hidden="true" className="text-white/25">
+                    ·
+                  </span>
+                  <span className="text-[#C8A97E] tabular-nums">
+                    Ujęcie {safePhotoIndex + 1}/{pieceImages.length}
+                  </span>
+                </>
+              )}
             </div>
             <h2 className="mt-1 truncate font-display text-2xl sm:text-[1.85rem] font-medium text-[#FAF9F6] leading-tight">
               {piece.name}
@@ -443,7 +480,7 @@ export const ImageLightbox: React.FC<ImageLightboxProps> = ({
 
       {/* Main Full-Bleed Velvet Zoom Stage */}
       <div className="relative flex-1 overflow-hidden">
-        {items.length > 1 && (
+        {canNavigate && (
           <>
             <button
               type="button"
@@ -599,6 +636,41 @@ export const ImageLightbox: React.FC<ImageLightboxProps> = ({
             </div>
           </div>
 
+          {/* Active Piece Multi-Photo Switcher (when piece has 2–3 photos) */}
+          {pieceImages.length > 1 && (
+            <div className="mt-3 flex items-center justify-center gap-2 border-t border-white/8 pt-3">
+              <span className="text-[11px] uppercase tracking-[0.1em] text-[#A39D92] mr-1">
+                Ujęcia wzoru
+              </span>
+              {pieceImages.map((imgUrl, idx) => {
+                const isSelected = idx === safePhotoIndex;
+                return (
+                  <button
+                    key={`${piece.id}-angle-${idx}`}
+                    type="button"
+                    onClick={() => {
+                      resetZoom();
+                      setPhotoIndex(idx);
+                    }}
+                    aria-label={`Zdjęcie ${idx + 1} z ${pieceImages.length}`}
+                    className={`relative h-11 w-14 overflow-hidden border transition-all duration-200 cursor-pointer ${
+                      isSelected
+                        ? 'border-[#C8A97E] opacity-100 scale-105 shadow-[0_0_16px_rgba(200,169,126,0.3)]'
+                        : 'border-white/15 opacity-55 hover:opacity-95 hover:border-white/35'
+                    }`}
+                  >
+                    <img
+                      src={resolveMediaUrl(imgUrl)}
+                      alt=""
+                      referrerPolicy="no-referrer"
+                      className="h-full w-full object-cover"
+                    />
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
           {/* Centered Refined Thumbnail Filmstrip */}
           {items.length > 1 && (
             <div
@@ -619,6 +691,7 @@ export const ImageLightbox: React.FC<ImageLightboxProps> = ({
                     aria-label={`Pokaż wzór ${itemCode}: ${item.name}`}
                     onClick={() => {
                       resetZoom();
+                      pendingPhotoIndexRef.current = 0;
                       onChangeIndex(idx);
                     }}
                     className={`relative h-11 w-14 shrink-0 overflow-hidden border transition-all duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#C8A97E] ${

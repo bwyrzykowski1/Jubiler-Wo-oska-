@@ -165,7 +165,11 @@ export async function loadSiteContentData(): Promise<SiteContent> {
 export async function saveProductData(
   pin: string,
   editingId: string | null,
-  payload: Partial<JewelryPiece> & { imageDataUrl?: string; sendPush?: boolean }
+  payload: Partial<JewelryPiece> & {
+    imageDataUrl?: string;
+    imagesDataUrls?: string[];
+    sendPush?: boolean;
+  }
 ): Promise<{ ok: boolean; error?: string; unauthorized?: boolean }> {
   if (await isBackendAvailable()) {
     const url = editingId ? `./api/products/${encodeURIComponent(editingId)}` : './api/products';
@@ -189,6 +193,15 @@ export async function saveProductData(
   }
 
   // Static mode (GitHub Pages)
+  const cleanImages = Array.isArray(payload.imagesDataUrls)
+    ? payload.imagesDataUrls
+        .map((src) => String(src || '').trim())
+        .filter(Boolean)
+        .slice(0, 3)
+    : payload.imageDataUrl?.trim()
+    ? [payload.imageDataUrl.trim()]
+    : [];
+
   const current = await loadCatalogData();
   if (editingId) {
     const idx = current.findIndex((p) => p.id === editingId);
@@ -198,6 +211,12 @@ export async function saveProductData(
       payload.model3dUrl !== undefined
         ? payload.model3dUrl.trim() || undefined
         : prev.model3dUrl;
+    const nextImages =
+      cleanImages.length > 0
+        ? cleanImages
+        : Array.isArray(prev.images) && prev.images.length > 0
+        ? prev.images
+        : [prev.image];
     const updated: JewelryPiece = {
       ...prev,
       catalogNumber:
@@ -214,7 +233,8 @@ export async function saveProductData(
       availability: payload.availability || prev.availability,
       shortNote: payload.shortNote ?? prev.shortNote,
       craftDetails: payload.craftDetails ?? payload.shortNote ?? prev.craftDetails,
-      image: payload.imageDataUrl || prev.image,
+      image: nextImages[0] || prev.image,
+      images: nextImages,
       model3dUrl: nextModel3dUrl,
     };
     const next = [...current];
@@ -223,8 +243,8 @@ export async function saveProductData(
     return { ok: true };
   }
 
-  if (!payload.name?.trim() || !payload.imageDataUrl) {
-    return { ok: false, error: 'Podaj nazwę oraz zdjęcie wyrobu.' };
+  if (!payload.name?.trim() || cleanImages.length === 0) {
+    return { ok: false, error: 'Podaj nazwę oraz co najmniej jedno zdjęcie wyrobu.' };
   }
 
   const newPiece: JewelryPiece = {
@@ -238,7 +258,8 @@ export async function saveProductData(
     weightGrams: payload.weightGrams || '—',
     leadTime: payload.leadTime || '10–14 dni roboczych',
     availability: payload.availability || 'Dostępny w pracowni',
-    image: payload.imageDataUrl,
+    image: cleanImages[0],
+    images: cleanImages,
     model3dUrl: payload.model3dUrl?.trim() || undefined,
     shortNote: payload.shortNote || 'Autorski wyrób wykonany ręcznie w pracowni.',
     craftDetails: payload.craftDetails || payload.shortNote || 'Autorski wyrób wykonany ręcznie.',

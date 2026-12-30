@@ -504,22 +504,36 @@ async function createApp() {
 
     const body = req.body as Partial<JewelryPiece> & {
       imageDataUrl?: string;
+      imagesDataUrls?: string[];
       sendPush?: boolean;
     };
 
     const name = String(body.name || '').trim();
-    const imageDataUrl = String(body.imageDataUrl || '').trim();
+    const rawInputs = Array.isArray(body.imagesDataUrls) && body.imagesDataUrls.length > 0
+      ? body.imagesDataUrls.map((s) => String(s || '').trim()).filter(Boolean).slice(0, 3)
+      : String(body.imageDataUrl || '').trim()
+      ? [String(body.imageDataUrl || '').trim()]
+      : [];
 
-    if (!name || !imageDataUrl) {
-      res.status(400).json({ error: 'Podaj nazwę wzoru oraz zdjęcie.' });
+    if (!name || rawInputs.length === 0) {
+      res.status(400).json({ error: 'Podaj nazwę wzoru oraz co najmniej jedno zdjęcie.' });
       return;
     }
 
     const id = `piece-${Date.now()}`;
-    const savedImage = saveBase64Image(imageDataUrl, id);
-    if (!savedImage) {
-      res.status(400).json({ error: 'Nieprawidłowy format zdjęcia (obsługiwane: JPG, PNG, WebP).' });
-      return;
+    const savedImages: string[] = [];
+    for (let i = 0; i < rawInputs.length; i += 1) {
+      const entry = rawInputs[i];
+      if (entry.startsWith('data:image/')) {
+        const saved = saveBase64Image(entry, `${id}-${i + 1}`);
+        if (!saved) {
+          res.status(400).json({ error: `Nieprawidłowy format zdjęcia nr ${i + 1} (obsługiwane: JPG, PNG, WebP).` });
+          return;
+        }
+        savedImages.push(saved);
+      } else {
+        savedImages.push(entry);
+      }
     }
 
     const rawModel3d = typeof body.model3dUrl === 'string' ? body.model3dUrl.trim() : '';
@@ -559,7 +573,8 @@ async function createApp() {
       weightGrams: String(body.weightGrams || '—').trim(),
       leadTime: String(body.leadTime || '10–14 dni roboczych').trim(),
       availability: body.availability || 'Dostępny w pracowni',
-      image: savedImage,
+      image: savedImages[0],
+      images: savedImages,
       model3dUrl: validatedModel3d || undefined,
       shortNote,
       craftDetails: String(body.craftDetails || shortNote).trim(),
@@ -616,18 +631,50 @@ async function createApp() {
       return;
     }
 
-    const body = req.body as Partial<JewelryPiece> & { imageDataUrl?: string };
+    const body = req.body as Partial<JewelryPiece> & {
+      imageDataUrl?: string;
+      imagesDataUrls?: string[];
+    };
     const existing = catalog[idx];
-    let nextImage = existing.image;
+    let nextImages =
+      Array.isArray(existing.images) && existing.images.length > 0
+        ? [...existing.images]
+        : [existing.image];
 
-    if (body.imageDataUrl) {
+    if (Array.isArray(body.imagesDataUrls)) {
+      const cleaned = body.imagesDataUrls
+        .map((s) => String(s || '').trim())
+        .filter(Boolean)
+        .slice(0, 3);
+      if (cleaned.length === 0) {
+        res.status(400).json({ error: 'Wyrób musi posiadać co najmniej jedno zdjęcie.' });
+        return;
+      }
+      const resolved: string[] = [];
+      for (let i = 0; i < cleaned.length; i += 1) {
+        const entry = cleaned[i];
+        if (entry.startsWith('data:image/')) {
+          const saved = saveBase64Image(entry, `edit-${Date.now()}-${i + 1}`);
+          if (!saved) {
+            res.status(400).json({ error: `Nieprawidłowy format nowego zdjęcia nr ${i + 1}.` });
+            return;
+          }
+          resolved.push(saved);
+        } else {
+          resolved.push(entry);
+        }
+      }
+      nextImages = resolved;
+    } else if (body.imageDataUrl) {
       const saved = saveBase64Image(body.imageDataUrl, `edit-${Date.now()}`);
       if (!saved) {
         res.status(400).json({ error: 'Nieprawidłowy format nowego zdjęcia.' });
         return;
       }
-      nextImage = saved;
+      nextImages = [saved, ...nextImages.slice(1)].slice(0, 3);
     }
+
+    const nextImage = nextImages[0] || existing.image;
 
     let nextModel3dUrl = existing.model3dUrl;
     if (body.model3dUrl !== undefined) {
@@ -672,6 +719,7 @@ async function createApp() {
           : existing.craftDetails,
       isNew: body.isNew !== undefined ? Boolean(body.isNew) : existing.isNew,
       image: nextImage,
+      images: nextImages,
       model3dUrl: nextModel3dUrl,
     };
 

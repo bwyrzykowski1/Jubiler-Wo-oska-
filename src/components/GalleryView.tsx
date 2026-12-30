@@ -17,6 +17,7 @@ import {
 import {
   GEMSTONE_TYPES,
   getCatalogNumber,
+  getPieceImages,
   mergeProductCategories,
   PRECIOUS_METALS,
 } from '../data/jewelry';
@@ -76,7 +77,9 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
   const [sortOrder, setSortOrder] = useState<SortOrder>('newest');
   const [activePiece, setActivePiece] = useState<JewelryPiece | null>(null);
   const [modalMediaMode, setModalMediaMode] = useState<'photo' | '3d'>('photo');
+  const [modalPhotoIndex, setModalPhotoIndex] = useState(0);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const [lightboxInitialPhotoIndex, setLightboxInitialPhotoIndex] = useState(0);
   const [modalZoomActive, setModalZoomActive] = useState(false);
   const [modalZoomOrigin, setModalZoomOrigin] = useState({ x: 50, y: 50 });
   const [copiedModalCode, setCopiedModalCode] = useState(false);
@@ -109,6 +112,7 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
 
   const openPieceModal = (piece: JewelryPiece, mode: 'photo' | '3d' = 'photo') => {
     setModalMediaMode(mode === '3d' && piece.model3dUrl ? '3d' : 'photo');
+    setModalPhotoIndex(0);
     setModalZoomActive(false);
     setActivePiece(piece);
   };
@@ -116,6 +120,7 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
   const closePieceModal = () => {
     setActivePiece(null);
     setModalMediaMode('photo');
+    setModalPhotoIndex(0);
     setModalZoomActive(false);
   };
 
@@ -169,6 +174,7 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
         const nextPiece = list[(idx + delta + list.length) % list.length];
         setActivePiece(nextPiece);
         setModalMediaMode((prev) => (prev === '3d' && nextPiece.model3dUrl ? '3d' : 'photo'));
+        setModalPhotoIndex(0);
         setModalZoomActive(false);
       }
     };
@@ -200,9 +206,10 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
     }
   };
 
-  const openLightboxForPiece = (piece: JewelryPiece) => {
+  const openLightboxForPiece = (piece: JewelryPiece, initialPhoto = 0) => {
     const idx = filteredItems.findIndex((item) => item.id === piece.id);
     if (idx !== -1) {
+      setLightboxInitialPhotoIndex(initialPhoto);
       setLightboxIndex(idx);
     }
   };
@@ -518,6 +525,7 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
           <div className="mt-9 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
             {filteredItems.map((piece, idx) => {
               const has3d = Boolean(piece.model3dUrl);
+              const piecePhotos = getPieceImages(piece);
               return (
                 <article
                   key={piece.id}
@@ -545,7 +553,10 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
                   {!failedImages[piece.id] && (
                     <button
                       type="button"
-                      onClick={() => setLightboxIndex(idx)}
+                      onClick={() => {
+                        setLightboxInitialPhotoIndex(0);
+                        setLightboxIndex(idx);
+                      }}
                       aria-label={`Powiększ zdjęcie: ${piece.name}`}
                       title="Powiększ zdjęcie"
                       className="absolute right-3.5 top-3.5 z-10 flex h-10 w-10 items-center justify-center border border-white/20 bg-[#111113]/85 text-[#FAF9F6] backdrop-blur-xs transition-all duration-200 hover:border-[#C8A97E] hover:bg-[#C8A97E] hover:text-[#111113] sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8A97E]"
@@ -560,10 +571,10 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
                     className="flex flex-1 flex-col w-full text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C8A97E]"
                   >
                     <div className="p-2 pb-0">
-                      <div className="aspect-[4/3] w-full overflow-hidden bg-[#111113] border border-white/8">
+                      <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#111113] border border-white/8">
                         {!failedImages[piece.id] ? (
                           <img
-                            src={resolveMediaUrl(piece.image)}
+                            src={resolveMediaUrl(piecePhotos[0] || piece.image)}
                             alt={`${piece.name} — ${piece.metal}, ${piece.gemstone}`}
                             referrerPolicy="no-referrer"
                             onError={() => setFailedImages((prev) => ({ ...prev, [piece.id]: true }))}
@@ -574,6 +585,12 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
                             <Gem className="h-6 w-6 text-[#C8A97E]" aria-hidden="true" />
                             <span className="mt-2 text-xs font-medium text-[#FAF9F6]">{piece.name}</span>
                           </div>
+                        )}
+                        {piecePhotos.length > 1 && !failedImages[piece.id] && (
+                          <span className="pointer-events-none absolute bottom-2 right-2 inline-flex items-center gap-1 border border-white/15 bg-[#111113]/82 px-2 py-0.5 text-[10.5px] font-medium text-[#EAE5DC] backdrop-blur-xs tabular-nums">
+                            <ImageIcon className="h-3 w-3 text-[#C8A97E]" aria-hidden="true" />
+                            {piecePhotos.length} zdjęcia
+                          </span>
                         )}
                       </div>
                     </div>
@@ -697,11 +714,16 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
           currentModalIdx >= 0 ? currentModalIdx : 0
         );
 
+        const activeImages = getPieceImages(activePiece);
+        const safePhotoIdx = Math.min(modalPhotoIndex, Math.max(0, activeImages.length - 1));
+        const activePhotoSrc = activeImages[safePhotoIdx] || activePiece.image;
+
         const stepPiece = (delta: number) => {
           if (!canBrowse) return;
           const next = browseList[(currentModalIdx + delta + browseList.length) % browseList.length];
           setActivePiece(next);
           setModalMediaMode((prev) => (prev === '3d' && next.model3dUrl ? '3d' : 'photo'));
+          setModalPhotoIndex(0);
           setModalZoomActive(false);
           setCopiedModalCode(false);
         };
@@ -798,47 +820,115 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
                       />
                     </div>
                   ) : (
-                    <div
-                      onPointerMove={handleModalImagePointerMove}
-                      onPointerLeave={() => setModalZoomActive(false)}
-                      onClick={() => openLightboxForPiece(activePiece)}
-                      role="button"
-                      tabIndex={0}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          openLightboxForPiece(activePiece);
-                        }
-                      }}
-                      aria-label={`Otwórz powiększenie zdjęcia: ${activePiece.name}`}
-                      className="group/zoom relative aspect-[4/3] md:h-full w-full flex-1 overflow-hidden bg-[#111113] cursor-zoom-in focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#C8A97E]"
-                    >
-                      <img
-                        src={resolveMediaUrl(activePiece.image)}
-                        alt={activePiece.name}
-                        referrerPolicy="no-referrer"
-                        style={{
-                          transformOrigin: `${modalZoomOrigin.x}% ${modalZoomOrigin.y}%`,
-                          transform: modalZoomActive ? 'scale(2.15)' : 'scale(1)',
-                        }}
-                        className="h-full w-full object-cover transition-transform duration-200 ease-out will-change-transform"
-                      />
+                    <div className="flex flex-1 flex-col">
                       <div
-                        className={`pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 bg-gradient-to-t from-black/75 via-black/30 to-transparent px-4 pb-3 pt-10 transition-opacity duration-200 ${
-                          modalZoomActive ? 'opacity-0' : 'opacity-100'
-                        }`}
+                        onPointerMove={handleModalImagePointerMove}
+                        onPointerLeave={() => setModalZoomActive(false)}
+                        onClick={() => openLightboxForPiece(activePiece, safePhotoIdx)}
+                        role="button"
+                        tabIndex={0}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            openLightboxForPiece(activePiece, safePhotoIdx);
+                          }
+                        }}
+                        aria-label={`Otwórz powiększenie zdjęcia: ${activePiece.name}`}
+                        className="group/zoom relative aspect-[4/3] md:h-full w-full flex-1 overflow-hidden bg-[#111113] cursor-zoom-in focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#C8A97E]"
                       >
-                        <span className="hidden md:inline text-[11px] font-medium text-white/90">
-                          Najedź, aby obejrzeć detale · Kliknij na pełny ekran
-                        </span>
-                        <span className="md:hidden text-[11px] font-medium text-white/90">
-                          Dotknij, aby powiększyć
-                        </span>
-                        <span className="inline-flex items-center gap-1.5 border border-[#C8A97E]/50 bg-[#111113]/75 px-2.5 py-1 text-[11px] font-medium text-[#FAF9F6] whitespace-nowrap shrink-0">
-                          <Maximize2 className="h-3 w-3 text-[#C8A97E]" aria-hidden="true" />
-                          Powiększ
-                        </span>
+                        <img
+                          src={resolveMediaUrl(activePhotoSrc)}
+                          alt={`${activePiece.name} — ujęcie ${safePhotoIdx + 1}`}
+                          referrerPolicy="no-referrer"
+                          style={{
+                            transformOrigin: `${modalZoomOrigin.x}% ${modalZoomOrigin.y}%`,
+                            transform: modalZoomActive ? 'scale(2.15)' : 'scale(1)',
+                          }}
+                          className="h-full w-full object-cover transition-transform duration-200 ease-out will-change-transform"
+                        />
+
+                        {activeImages.length > 1 && (
+                          <>
+                            <span className="pointer-events-none absolute right-3 top-3 border border-white/15 bg-[#111113]/80 px-2 py-0.5 text-[11px] font-medium text-[#EAE5DC] backdrop-blur-xs tabular-nums">
+                              {safePhotoIdx + 1} / {activeImages.length}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setModalZoomActive(false);
+                                setModalPhotoIndex(
+                                  (safePhotoIdx - 1 + activeImages.length) % activeImages.length
+                                );
+                              }}
+                              aria-label="Poprzednie zdjęcie tego wyrobu"
+                              className="absolute left-2.5 top-1/2 z-10 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-full border border-white/18 bg-[#111113]/75 text-[#FAF9F6] backdrop-blur-xs transition-colors hover:border-[#C8A97E] hover:text-[#C8A97E] cursor-pointer"
+                            >
+                              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setModalZoomActive(false);
+                                setModalPhotoIndex((safePhotoIdx + 1) % activeImages.length);
+                              }}
+                              aria-label="Następne zdjęcie tego wyrobu"
+                              className="absolute right-2.5 top-1/2 z-10 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-full border border-white/18 bg-[#111113]/75 text-[#FAF9F6] backdrop-blur-xs transition-colors hover:border-[#C8A97E] hover:text-[#C8A97E] cursor-pointer"
+                            >
+                              <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                            </button>
+                          </>
+                        )}
+
+                        <div
+                          className={`pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 bg-gradient-to-t from-black/75 via-black/30 to-transparent px-4 pb-3 pt-10 transition-opacity duration-200 ${
+                            modalZoomActive ? 'opacity-0' : 'opacity-100'
+                          }`}
+                        >
+                          <span className="hidden md:inline text-[11px] font-medium text-white/90">
+                            Najedź, aby obejrzeć detale · Kliknij na pełny ekran
+                          </span>
+                          <span className="md:hidden text-[11px] font-medium text-white/90">
+                            Dotknij, aby powiększyć
+                          </span>
+                          <span className="inline-flex items-center gap-1.5 border border-[#C8A97E]/50 bg-[#111113]/75 px-2.5 py-1 text-[11px] font-medium text-[#FAF9F6] whitespace-nowrap shrink-0">
+                            <Maximize2 className="h-3 w-3 text-[#C8A97E]" aria-hidden="true" />
+                            Powiększ
+                          </span>
+                        </div>
                       </div>
+
+                      {activeImages.length > 1 && (
+                        <div className="flex items-center gap-2 border-t border-white/10 bg-[#141416] px-3 py-2.5">
+                          {activeImages.map((imgUrl, photoIdx) => {
+                            const selected = photoIdx === safePhotoIdx;
+                            return (
+                              <button
+                                key={`${activePiece.id}-thumb-${photoIdx}`}
+                                type="button"
+                                onClick={() => {
+                                  setModalZoomActive(false);
+                                  setModalPhotoIndex(photoIdx);
+                                }}
+                                aria-label={`Zdjęcie ${photoIdx + 1} z ${activeImages.length}`}
+                                className={`relative h-14 w-18 overflow-hidden border transition-all cursor-pointer ${
+                                  selected
+                                    ? 'border-[#C8A97E] opacity-100 ring-1 ring-[#C8A97E]/50'
+                                    : 'border-white/12 opacity-60 hover:opacity-95 hover:border-white/30'
+                                }`}
+                              >
+                                <img
+                                  src={resolveMediaUrl(imgUrl)}
+                                  alt=""
+                                  referrerPolicy="no-referrer"
+                                  className="h-full w-full object-cover"
+                                />
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
@@ -982,7 +1072,11 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
         <ImageLightbox
           items={filteredItems}
           currentIndex={lightboxIndex}
-          onChangeIndex={setLightboxIndex}
+          initialPhotoIndex={lightboxInitialPhotoIndex}
+          onChangeIndex={(nextIdx) => {
+            setLightboxInitialPhotoIndex(0);
+            setLightboxIndex(nextIdx);
+          }}
           onClose={() => setLightboxIndex(null)}
           onOpenDetails={(piece, mode = 'photo') => {
             setLightboxIndex(null);

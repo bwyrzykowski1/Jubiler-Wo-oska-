@@ -19,6 +19,8 @@ import { extract3dEmbedUrl } from '../lib/embed3d';
 import {
   GEMSTONE_TYPES,
   getCatalogNumber,
+  getPieceImages,
+  MAX_PRODUCT_IMAGES,
   mergeProductCategories,
   PRECIOUS_METALS,
   suggestNextCatalogNumber,
@@ -181,8 +183,7 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
   const [prodAvailability, setProdAvailability] =
     useState<JewelryPiece['availability']>('Dostępny w pracowni');
   const [prodNote, setProdNote] = useState('');
-  const [prodImageDataUrl, setProdImageDataUrl] = useState<string | null>(null);
-  const [prodCurrentImage, setProdCurrentImage] = useState<string | null>(null);
+  const [prodImages, setProdImages] = useState<(string | null)[]>([null, null, null]);
   const [prodModel3dInput, setProdModel3dInput] = useState('');
   const [show3dPreview, setShow3dPreview] = useState(false);
   const [sendPushOnNew, setSendPushOnNew] = useState(true);
@@ -295,8 +296,7 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
     setProdLeadTime('10–14 dni roboczych');
     setProdAvailability('Dostępny w pracowni');
     setProdNote('');
-    setProdImageDataUrl(null);
-    setProdCurrentImage(null);
+    setProdImages([null, null, null]);
     setProdModel3dInput('');
     setShow3dPreview(false);
   };
@@ -314,11 +314,61 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
     setProdLeadTime(item.leadTime);
     setProdAvailability(item.availability);
     setProdNote(item.craftDetails || item.shortNote);
-    setProdCurrentImage(item.image);
-    setProdImageDataUrl(null);
+    const existingImgs = getPieceImages(item);
+    setProdImages([
+      existingImgs[0] || null,
+      existingImgs[1] || null,
+      existingImgs[2] || null,
+    ]);
     setProdModel3dInput(item.model3dUrl || '');
     setShow3dPreview(false);
     setCatalogSubTab('edit');
+  };
+
+  const handleUploadProductImages = async (files: FileList | null, targetSlot: number) => {
+    if (!files || files.length === 0) return;
+    clearMessages();
+    try {
+      const selected = Array.from(files).slice(0, MAX_PRODUCT_IMAGES);
+      const compressed = await Promise.all(selected.map((file) => compressImageFile(file)));
+      setProdImages((prev) => {
+        const next = [...prev];
+        if (compressed.length === 1) {
+          next[targetSlot] = compressed[0];
+          return next;
+        }
+        let cursor = targetSlot;
+        for (const dataUrl of compressed) {
+          if (cursor < MAX_PRODUCT_IMAGES) {
+            next[cursor] = dataUrl;
+            cursor += 1;
+          } else {
+            const emptyIdx = next.findIndex((slot) => !slot);
+            if (emptyIdx !== -1) next[emptyIdx] = dataUrl;
+          }
+        }
+        return next;
+      });
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Błąd odczytu zdjęcia.');
+    }
+  };
+
+  const handleRemoveProductImage = (slotIndex: number) => {
+    setProdImages((prev) => {
+      const remaining = prev.filter((_, idx) => idx !== slotIndex).filter((s): s is string => Boolean(s));
+      return [remaining[0] || null, remaining[1] || null, remaining[2] || null];
+    });
+  };
+
+  const handleMakePrimaryImage = (slotIndex: number) => {
+    setProdImages((prev) => {
+      const chosen = prev[slotIndex];
+      if (!chosen) return prev;
+      const others = prev.filter((_, idx) => idx !== slotIndex).filter((s): s is string => Boolean(s));
+      const reordered = [chosen, ...others];
+      return [reordered[0] || null, reordered[1] || null, reordered[2] || null];
+    });
   };
 
   const handleSaveProduct = async (e: React.FormEvent) => {
@@ -327,8 +377,13 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
     clearMessages();
 
     const isEditing = catalogSubTab === 'edit' && editingId;
-    if (!isEditing && !prodImageDataUrl) {
-      setErrorMsg('Wybierz zdjęcie biżuterii z telefonu lub komputera.');
+    const validImages = prodImages
+      .map((img) => (img || '').trim())
+      .filter(Boolean)
+      .slice(0, MAX_PRODUCT_IMAGES);
+
+    if (validImages.length === 0) {
+      setErrorMsg('Dodaj co najmniej jedno zdjęcie biżuterii (możesz dodać do 3 zdjęć).');
       return;
     }
 
@@ -355,7 +410,8 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
         availability: prodAvailability,
         shortNote: prodNote,
         craftDetails: prodNote,
-        imageDataUrl: prodImageDataUrl || undefined,
+        imageDataUrl: validImages[0],
+        imagesDataUrls: validImages,
         model3dUrl: parsed3dUrl || (isEditing ? '' : undefined),
         sendPush: !isEditing && sendPushOnNew,
       });
@@ -999,6 +1055,9 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
                                 Nr kat. {getCatalogNumber(item, products.indexOf(item))}
                               </span>{' '}
                               · {item.category} · {item.metal}
+                              {getPieceImages(item).length > 1
+                                ? ` · ${getPieceImages(item).length} zdjęcia`
+                                : ''}
                               {item.model3dUrl ? ' · Model 3D' : ''}
                             </p>
                           </div>
@@ -1027,50 +1086,99 @@ export const OwnerPanelModal: React.FC<OwnerPanelModalProps> = ({
                 ) : (
                   <form onSubmit={handleSaveProduct} className="space-y-5">
                     <div>
-                      <label className={LABEL_CLASS}>
-                        Zdjęcie biżuterii {catalogSubTab === 'add' ? '*' : '(kliknij, aby zmienić)'}
-                      </label>
-                      <div className="flex flex-col sm:flex-row items-start gap-4">
-                        <label className="flex h-36 w-full sm:w-48 cursor-pointer flex-col items-center justify-center border border-dashed border-[#C8A97E]/60 bg-[#18181B] p-2 text-center hover:bg-[#1E1E22] transition-colors">
-                          {prodImageDataUrl || prodCurrentImage ? (
-                            <img
-                              src={
-                                prodImageDataUrl ||
-                                (prodCurrentImage ? resolveMediaUrl(prodCurrentImage) : '')
-                              }
-                              alt="Podgląd zdjęcia"
-                              className="h-full w-full object-cover"
-                            />
-                          ) : (
-                            <>
-                              <ImagePlus className="h-6 w-6 text-[#C8A97E]" aria-hidden="true" />
-                              <span className="mt-2 text-xs text-[#C7C1B5]">
-                                Wybierz lub zrób zdjęcie
-                              </span>
-                            </>
-                          )}
-                          <input
-                            type="file"
-                            accept="image/*"
-                            onChange={async (e) => {
-                              const file = e.target.files?.[0];
-                              if (!file) return;
-                              try {
-                                setProdImageDataUrl(await compressImageFile(file));
-                              } catch (err) {
-                                setErrorMsg(
-                                  err instanceof Error ? err.message : 'Błąd odczytu zdjęcia.'
-                                );
-                              }
-                            }}
-                            className="sr-only"
-                          />
+                      <div className="flex flex-wrap items-baseline justify-between gap-2 mb-2">
+                        <label className="block text-xs font-medium text-[#D4CFC5]">
+                          Zdjęcia biżuterii (do 3 ujęć — zdjęcie nr 1 jest główne) *
                         </label>
-                        <p className="text-xs text-[#A8A29E] leading-relaxed">
-                          Zdjęcie zostanie automatycznie przeskalowane i zoptymalizowane. Najlepszy
-                          efekt daje naturalne lub miękkie światło studyjne w kadrze 4:3.
-                        </p>
+                        <span className="text-[11px] text-[#A8A29E] tabular-nums">
+                          Dodano {prodImages.filter(Boolean).length} / {MAX_PRODUCT_IMAGES}
+                        </span>
                       </div>
+                      <div className="grid gap-3 sm:grid-cols-3">
+                        {[0, 1, 2].map((slotIdx) => {
+                          const src = prodImages[slotIdx];
+                          const previewUrl = src
+                            ? src.startsWith('data:')
+                              ? src
+                              : resolveMediaUrl(src)
+                            : null;
+                          const slotTitle =
+                            slotIdx === 0
+                              ? 'Zdjęcie 1 (główne) *'
+                              : `Zdjęcie ${slotIdx + 1} (opcjonalne)`;
+                          return (
+                            <div
+                              key={slotIdx}
+                              className="relative flex flex-col border border-white/12 bg-[#18181B]"
+                            >
+                              <div className="flex items-center justify-between gap-1 border-b border-white/10 bg-[#141416] px-2.5 py-1.5">
+                                <span
+                                  className={`text-[11px] font-medium ${
+                                    slotIdx === 0 ? 'text-[#C8A97E]' : 'text-[#C7C1B5]'
+                                  }`}
+                                >
+                                  {slotTitle}
+                                </span>
+                                {previewUrl && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleRemoveProductImage(slotIdx)}
+                                    title="Usuń to zdjęcie"
+                                    aria-label={`Usuń zdjęcie ${slotIdx + 1}`}
+                                    className="p-0.5 text-[#A8A29E] hover:text-red-300 cursor-pointer"
+                                  >
+                                    <X className="h-3.5 w-3.5" aria-hidden="true" />
+                                  </button>
+                                )}
+                              </div>
+
+                              <label className="relative flex h-32 w-full cursor-pointer flex-col items-center justify-center p-2 text-center hover:bg-[#1E1E22] transition-colors">
+                                {previewUrl ? (
+                                  <img
+                                    src={previewUrl}
+                                    alt={`Podgląd zdjęcia ${slotIdx + 1}`}
+                                    className="h-full w-full object-cover"
+                                  />
+                                ) : (
+                                  <>
+                                    <ImagePlus
+                                      className="h-5 w-5 text-[#C8A97E]"
+                                      aria-hidden="true"
+                                    />
+                                    <span className="mt-1.5 text-[11px] text-[#C7C1B5]">
+                                      {slotIdx === 0 ? 'Wybierz 1–3 zdjęcia' : 'Dodaj ujęcie'}
+                                    </span>
+                                  </>
+                                )}
+                                <input
+                                  type="file"
+                                  accept="image/*"
+                                  multiple
+                                  onChange={async (e) => {
+                                    await handleUploadProductImages(e.target.files, slotIdx);
+                                    e.target.value = '';
+                                  }}
+                                  className="sr-only"
+                                />
+                              </label>
+
+                              {previewUrl && slotIdx > 0 && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleMakePrimaryImage(slotIdx)}
+                                  className="border-t border-white/10 bg-[#141416] py-1.5 text-[11px] font-medium text-[#C8A97E] hover:bg-[#1E1E22] cursor-pointer"
+                                >
+                                  Ustaw jako główne
+                                </button>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                      <p className="mt-2 text-xs text-[#A8A29E] leading-relaxed">
+                        Możesz zaznaczyć od razu 3 zdjęcia naraz lub dodawać je osobno w polach
+                        powyżej. Zdjęcia są automatycznie optymalizowane pod szybkie ładowanie.
+                      </p>
                     </div>
 
                     <div className="grid gap-4 sm:grid-cols-2">
