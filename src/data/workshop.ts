@@ -133,6 +133,7 @@ export interface ReviewsSectionContent {
   description: string;
   ratingValue?: string;
   reviewsCountLabel?: string;
+  viewReviewsUrl?: string;
   writeReviewUrl?: string;
   reviews: ClientReviewItem[];
 }
@@ -271,7 +272,9 @@ export const DEFAULT_REVIEWS_SECTION: ReviewsSectionContent = {
     'Sprawdź oceny i recenzje naszych klientów na oficjalnej wizytówce w Google Maps lub dodaj własną opinię po wizycie w pracowni.',
   ratingValue: '',
   reviewsCountLabel: '',
-  writeReviewUrl: '',
+  viewReviewsUrl:
+    'https://www.google.com/maps/place/Jubiler+Wo%C5%82oska/@52.19445,21.002231,17z/data=!4m8!3m7!1s0x471933132d067c3b:0xd3b0994e9e87a248!8m2!3d52.19445!4d21.002231!9m1!1b1!16s%2Fg%2F11fnqp276d?entry=ttu&g_ep=EgoyMDI2MTIxNi4wIKXMDSoASAFQAw%3D%3D',
+  writeReviewUrl: 'https://g.page/r/CUiih55OmbDTEBM/review',
   reviews: [
     {
       id: 'gmap-arek-kowalski',
@@ -582,6 +585,12 @@ export function mergeSiteContentWithDefaults(partial?: Partial<SiteContent> | nu
         partial.reviewsSection.headline === 'Co mówią klienci o pracowni Jubiler Wołoska'
           ? DEFAULT_SITE_CONTENT.reviewsSection.headline
           : partial.reviewsSection.headline,
+      viewReviewsUrl: partial.reviewsSection?.viewReviewsUrl?.trim()
+        ? partial.reviewsSection.viewReviewsUrl.trim()
+        : DEFAULT_SITE_CONTENT.reviewsSection.viewReviewsUrl,
+      writeReviewUrl: partial.reviewsSection?.writeReviewUrl?.trim()
+        ? partial.reviewsSection.writeReviewUrl.trim()
+        : DEFAULT_SITE_CONTENT.reviewsSection.writeReviewUrl,
       reviews:
         Array.isArray(partial.reviewsSection?.reviews) &&
         partial.reviewsSection.reviews.length > 0

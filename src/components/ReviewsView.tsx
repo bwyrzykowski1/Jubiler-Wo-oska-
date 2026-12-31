@@ -62,7 +62,9 @@ export const ReviewsView: React.FC<ReviewsViewProps> = ({
     `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
       workshopInfo.mapsDestinationQuery
     )}`;
-  const writeReviewUrl = normalizeExternalUrl(sectionContent.writeReviewUrl) || googleMapsUrl;
+  const googleMapsReviewsUrl =
+    normalizeExternalUrl(sectionContent.viewReviewsUrl) || googleMapsUrl;
+  const writeReviewUrl = normalizeExternalUrl(sectionContent.writeReviewUrl) || googleMapsReviewsUrl;
 
   const reviews = Array.isArray(sectionContent.reviews) ? sectionContent.reviews : [];
   const parsedSummaryRating = parseNumericRating(sectionContent.ratingValue);
@@ -151,7 +153,7 @@ export const ReviewsView: React.FC<ReviewsViewProps> = ({
 
             <div className="flex flex-wrap items-center justify-center gap-3 shrink-0 lg:justify-end">
               <a
-                href={googleMapsUrl}
+                href={googleMapsReviewsUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex h-11 items-center gap-2 bg-[#C8A97E] px-5 text-xs font-semibold tracking-[0.03em] text-[#111113] transition-colors hover:bg-[#D8BC95] whitespace-nowrap"
@@ -211,7 +213,7 @@ export const ReviewsView: React.FC<ReviewsViewProps> = ({
                 <div className="mt-6 flex items-center justify-between gap-4 border-t border-white/8 pt-4 text-[11px] text-[#A39D92]">
                   <span>{review.source?.trim() || 'Opinia z Google Maps'}</span>
                   <a
-                    href={googleMapsUrl}
+                    href={googleMapsReviewsUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1 text-[#C7C1B5] transition-colors hover:text-[#C8A97E]"
@@ -241,7 +243,7 @@ export const ReviewsView: React.FC<ReviewsViewProps> = ({
                 </p>
                 <div className="mt-5 flex flex-wrap justify-center gap-3 sm:justify-start">
                   <a
-                    href={googleMapsUrl}
+                    href={googleMapsReviewsUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex h-10 items-center gap-2 border border-[#C8A97E]/45 bg-[#C8A97E]/10 px-5 text-xs font-medium text-[#FAF9F6] transition-colors hover:border-[#C8A97E] hover:bg-[#C8A97E]/20"
