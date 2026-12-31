@@ -14,14 +14,14 @@ export const TAB_SEO_METADATA: Record<SeoTabId, TabSeoMetadata> = {
   galeria: {
     tab: 'galeria',
     path: '/',
-    title: 'Jubiler Wołoska — Naprawa biżuterii, Złotnik Warszawa Mokotów',
+    title: 'Jubiler Warszawa Mokotów | Jubiler Wołoska — Złotnik',
     description:
-      'Jubiler Wołoska (Warszawa Mokotów, róg Wołoskiej i Odyńca, pawilon 7) — naprawa biżuterii, sprzedaż i usługi złotnicze. Złote i srebrne pierścionki, kolczyki, łańcuszki, bransoletki.',
-    ogTitle: 'Jubiler Wołoska — Naprawa biżuterii, Złotnik Warszawa Mokotów',
+      'Polecany jubiler i złotnik w Warszawie na Mokotowie (ul. Wołoska / Odyńca, pawilon 7). Naprawa biżuterii, pierścionki, obrączki, przeróbka złota i druk 3D.',
+    ogTitle: 'Jubiler Warszawa Mokotów | Jubiler Wołoska — Złotnik',
     ogDescription:
-      'Naprawy jubilerskie, sprzedaż i usługi złotnicze w Warszawie na Mokotowie (róg Wołoskiej i Odyńca, pawilon 7). Złoto i srebro: pierścionki, kolczyki, łańcuszki, bransoletki i obrączki.',
+      'Polecany jubiler i złotnik w Warszawie na Mokotowie (ul. Wołoska / Odyńca, pawilon 7). Naprawa biżuterii na miejscu, wyroby ze złota i srebra, przeróbka złota i druk 3D.',
     keywords:
-      'jubiler warszawa, jubiler warszawa mokotów, złotnik warszawa, naprawa biżuterii warszawa, naprawa biżuterii warszawa mokotów, złoty łańcuszek, złoty pierścionek, kolczyki srebrne, złota bransoletka, srebrna bransoletka, bransoletki męskie srebrne, obrączki ślubne',
+      'jubiler warszawa, najlepszy jubiler warszawa, dobry jubiler warszawa, jubiler mokotów, jubiler warszawa mokotów, złotnik warszawa, złotnik mokotów, pracownia jubilerska mokotów, naprawa biżuterii warszawa, naprawa biżuterii mokotów, lutowanie złota i srebra, przeróbka złota warszawa, pierścionki zaręczynowe warszawa, obrączki ślubne mokotów',
   },
   'o-pracowni': {
     tab: 'o-pracowni',

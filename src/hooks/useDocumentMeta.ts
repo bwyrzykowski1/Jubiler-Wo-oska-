@@ -26,10 +26,7 @@ export function useDocumentMeta(activeTab: SeoTabId): void {
   useEffect(() => {
     const meta = TAB_SEO_METADATA[activeTab] || TAB_SEO_METADATA.galeria;
     const basePageUrl = window.location.href.split('#')[0];
-    const canonicalUrl =
-      window.location.hash && activeTab !== 'galeria'
-        ? `${basePageUrl}#${activeTab}`
-        : basePageUrl;
+    const canonicalUrl = basePageUrl;
     const ogImageUrl = new URL('./og-cover.jpg', basePageUrl).href;
 
     document.title = meta.title;

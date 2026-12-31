@@ -724,6 +724,104 @@ export const GalleryView: React.FC<GalleryViewProps> = ({
         </div>
       </section>
 
+      {/* Local SEO & Visible FAQ Section (Synced with Schema.org FAQPage) */}
+      <section
+        aria-labelledby="mokotow-faq-heading"
+        className="border-t border-white/10 bg-[#111113] py-16 md:py-20"
+      >
+        <div className="mx-auto max-w-6xl px-6">
+          <div className="text-center">
+            <p className="text-xs font-medium tracking-[0.16em] text-[#C8A97E] uppercase">
+              Jubiler i złotnik · Warszawa Mokotów
+            </p>
+            <h2
+              id="mokotow-faq-heading"
+              className="mt-3 text-3xl md:text-4xl font-medium tracking-[-0.015em] text-[#FAF9F6] leading-tight"
+            >
+              Pracownia jubilerska na Mokotowie — najczęstsze pytania
+            </h2>
+            <p className="mt-3.5 mx-auto max-w-2xl text-sm md:text-base text-[#C7C1B5] leading-relaxed text-justify hyphens-auto">
+              Szukasz sprawdzonego jubilera w Warszawie lub złotnika na Mokotowie? W naszej
+              pracowni przy ul. Wołoskiej i Odyńca (pawilon 7) wykonujemy naprawy biżuterii na
+              miejscu, przeróbki złota oraz autorskie pierścionki i obrączki bez pośredników — dla
+              klientów z Górnego i Starego Mokotowa, Wierzbna, Służewca oraz całej Warszawy.
+            </p>
+          </div>
+
+          <div className="mt-10 grid gap-6 md:grid-cols-2">
+            <article className="border border-white/10 bg-[#18181B] p-6 md:p-7">
+              <h3 className="text-xl font-medium text-[#FAF9F6] text-center md:text-left">
+                Gdzie znajduje się pracownia Jubiler Wołoska na Mokotowie w Warszawie?
+              </h3>
+              <p className="mt-3 text-sm text-[#C7C1B5] leading-relaxed text-justify hyphens-auto">
+                Nasza pracownia złotnicza mieści się w Warszawie na Mokotowie przy zbiegu ul.
+                Wołoskiej i ul. Antoniego Edwarda Odyńca (Bazarek Wołoska, pawilon 7, 02-507
+                Warszawa) — w odległości krótkiego spaceru od stacji metra M1 Racławicka i M1
+                Wierzbno oraz przystanków tramwajowych przy ul. Wołoskiej.
+              </p>
+            </article>
+
+            <article className="border border-white/10 bg-[#18181B] p-6 md:p-7">
+              <h3 className="text-xl font-medium text-[#FAF9F6] text-center md:text-left">
+                Jakie naprawy biżuterii wykonujecie na miejscu w pracowni na Mokotowie?
+              </h3>
+              <p className="mt-3 text-sm text-[#C7C1B5] leading-relaxed text-justify hyphens-auto">
+                Na miejscu wykonujemy większość napraw biżuterii złotej i srebrnej: lutowanie
+                zerwanych łańcuszków i bransoletek (od 40 zł srebro, od 80 zł złoto), zmianę
+                rozmiaru pierścionków i obrączek (od 60 zł srebro, od 120 zł złoto), oprawę i
+                wymianę kamieni szlachetnych, czyszczenie ultradźwiękowe, polerowanie oraz
+                rodowanie białego złota i srebra.
+              </p>
+            </article>
+
+            <article className="border border-white/10 bg-[#18181B] p-6 md:p-7">
+              <h3 className="text-xl font-medium text-[#FAF9F6] text-center md:text-left">
+                Czy wykonujecie biżuterię na zamówienie i przeróbki z powierzonego złota?
+              </h3>
+              <p className="mt-3 text-sm text-[#C7C1B5] leading-relaxed text-justify hyphens-auto">
+                Tak. Jako kameralny złotnik w Warszawie projektujemy autorskie pierścionki
+                zaręczynowe, obrączki ślubne, zawieszki i naszyjniki bez pośredników — zarówno z
+                naszego kruszcu, jak i ze złota powierzonego przez klienta. Przed odlaniem możemy
+                przygotować cyfrowy model 3D (CAD) oraz wydruk prototypu w wosku odlewniczym.
+              </p>
+            </article>
+
+            <article className="border border-white/10 bg-[#18181B] p-6 md:p-7">
+              <h3 className="text-xl font-medium text-[#FAF9F6] text-center md:text-left">
+                W jakich godzinach otwarty jest Jubiler Wołoska i czy trzeba się umawiać?
+              </h3>
+              <p className="mt-3 text-sm text-[#C7C1B5] leading-relaxed text-justify hyphens-auto">
+                Pracownia jest otwarta od poniedziałku do piątku w godzinach 11:00–18:00 oraz w
+                soboty od 10:00 do 13:00 (w niedziele nieczynne). Nie trzeba rezerwować wizyty z
+                dużym wyprzedzeniem, jednak przed przyjazdem warto krótko zadzwonić pod numer{' '}
+                <a href={phoneHref} className="text-[#C8A97E] hover:underline tabular-nums">
+                  {phoneDisplay}
+                </a>
+                , aby potwierdzić obecność złotnika.
+              </p>
+            </article>
+          </div>
+
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+            <button
+              type="button"
+              onClick={onNavigatePricing}
+              className="inline-flex h-10 items-center gap-2 border border-[#C8A97E]/60 bg-[#C8A97E]/10 px-5 text-xs font-medium text-[#FAF9F6] transition-colors hover:bg-[#C8A97E] hover:text-[#111113] cursor-pointer"
+            >
+              Sprawdź cennik napraw
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={onContactAboutPiece}
+              className="inline-flex h-10 items-center gap-2 border border-white/16 bg-[#18181B] px-5 text-xs font-medium text-[#D4CFC5] transition-colors hover:border-[#C8A97E] hover:text-[#FAF9F6] cursor-pointer"
+            >
+              Kontakt i godziny otwarcia
+            </button>
+          </div>
+        </div>
+      </section>
+
       {/* Dark Boutique Product Detail Modal (Compact Preferred Layout + Prev/Next Switching) */}
       {activePiece && (() => {
         const browseList = filteredItems.length > 0 ? filteredItems : products;
