@@ -272,7 +272,104 @@ export const DEFAULT_REVIEWS_SECTION: ReviewsSectionContent = {
   ratingValue: '',
   reviewsCountLabel: '',
   writeReviewUrl: '',
-  reviews: [],
+  reviews: [
+    {
+      id: 'gmap-arek-kowalski',
+      author: 'Arek Kowalski',
+      rating: 5,
+      dateLabel: 'Google Maps',
+      text: 'Polecamy, skrócenie łańcuszka po babci od ręki. Miło i przyjemnie, na pewno wrócę.',
+      source: 'Opinia z Google Maps',
+    },
+    {
+      id: 'gmap-krzysztof-szwed',
+      author: 'Krzysztof Szwed',
+      rating: 5,
+      dateLabel: 'Google Maps',
+      text: 'Wspaniały fachowiec zrobił mi pomniejszenie pierścionka od ręki. Cena adekwatna do jakości.',
+      source: 'Opinia z Google Maps',
+    },
+    {
+      id: 'gmap-anna-jakubczyk',
+      author: 'Anna Jakubczyk',
+      rating: 5,
+      dateLabel: 'Google Maps',
+      text: 'Profesjonalna obsługa, wysoka kultura osobista, przede wszystkim szybka i sprawna naprawa biżuterii („od ręki”), polecam serdecznie. Rewelacja!',
+      source: 'Opinia z Google Maps',
+    },
+    {
+      id: 'gmap-paulina-k',
+      author: 'Paulina K',
+      rating: 5,
+      dateLabel: 'Google Maps',
+      text: 'Polecam z całego serduszka to miejsce. Usługa wykonana na miejscu, trwało to chwilę. Pan przemiły. Ja zadowolona.',
+      source: 'Opinia z Google Maps',
+    },
+    {
+      id: 'gmap-yaroslav-didenko',
+      author: 'Yaroslav Didenko',
+      rating: 5,
+      dateLabel: 'Google Maps',
+      text: 'Super szybka obsługa i naprawa łańcuszka. Każdemu polecam, bardzo dobry fachowiec.',
+      source: 'Opinia z Google Maps',
+    },
+    {
+      id: 'gmap-aleksandra-glinka',
+      author: 'Aleksandra Glinka',
+      rating: 5,
+      dateLabel: 'Google Maps',
+      text: 'Bardzo, ale to bardzo polecamy Pana Jubilera! Szybkie wykonanie, zaopiekowanie Klientem, dobre i trafne rady — daliśmy naszą inspirację, a obrączki są identyczne jak na zdjęciu, które wysłaliśmy — polecamy!',
+      source: 'Opinia z Google Maps',
+    },
+    {
+      id: 'gmap-robert-dacko',
+      author: 'Robert Dacko',
+      rating: 5,
+      dateLabel: 'Google Maps',
+      text: 'Polecam, jubiler wykonał pięknie zadanie odtworzenia korony pierścionka. Konkurenci proponowali rozwiązania droższe, niektórzy nawet 3x.',
+      source: 'Opinia z Google Maps',
+    },
+    {
+      id: 'gmap-ewa',
+      author: 'Ewa',
+      rating: 5,
+      dateLabel: 'Google Maps',
+      text: 'Bardzo solidny Jubiler, szybko, sprawnie, fachowo i sympatycznie. Polecam serdecznie!',
+      source: 'Opinia z Google Maps',
+    },
+    {
+      id: 'gmap-zban-b',
+      author: 'Zban B.',
+      rating: 5,
+      dateLabel: 'Google Maps',
+      text: 'Super fachowiec, extra ceny.',
+      source: 'Opinia z Google Maps',
+    },
+    {
+      id: 'gmap-paulina-cieslak',
+      author: 'Paulina Cieślak',
+      rating: 5,
+      dateLabel: 'Google Maps',
+      text: 'Serdecznie polecam! Lutowanie złotej bransoletki i dołożenie zgubionej cyrkonii od ręki w super atmosferze!',
+      source: 'Opinia z Google Maps',
+    },
+    {
+      id: 'gmap-agnieszka-opalka',
+      author: 'Agnieszka Opałka',
+      rating: 5,
+      dateLabel: 'Google Maps',
+      text: 'Poszerzenie obrączki — szybko, sprawnie, profesjonalnie. Zdecydowanie polecam i cieszę się, że są jeszcze takie miejsca na mapie Warszawy.',
+      source: 'Opinia z Google Maps',
+    },
+    {
+      id: 'gmap-aleksander-dubrawski',
+      author: 'Aleksander Dubrawski',
+      rating: 5,
+      dateLabel: 'Google Maps',
+      text: 'Trafiłem z polecenia koleżanki. Pan podjął się dość skomplikowanej przeróbki, za którą nie chciało się zabrać chyba czterech kolejnych jubilerów.\nPolegało to na przerobieniu dwóch naszyjników na jeden większy, a z pozostałości miały powstać bransoletka i kolczyki.\nPrecyzyjna robota, wymagająca specjalistycznych narzędzi i umiejętności, które jak widać nie każdy w Warszawie posiada.\nEfekt niesamowity. Żonie odebrało mowę :)\nPolecam gorąco.',
+      source: 'Opinia z Google Maps',
+    },
+  ],
 };
 
 export const SERVICE_PRICES: ServicePriceItem[] = [
@@ -485,9 +582,11 @@ export function mergeSiteContentWithDefaults(partial?: Partial<SiteContent> | nu
         partial.reviewsSection.headline === 'Co mówią klienci o pracowni Jubiler Wołoska'
           ? DEFAULT_SITE_CONTENT.reviewsSection.headline
           : partial.reviewsSection.headline,
-      reviews: Array.isArray(partial.reviewsSection?.reviews)
-        ? partial.reviewsSection.reviews
-        : DEFAULT_SITE_CONTENT.reviewsSection.reviews,
+      reviews:
+        Array.isArray(partial.reviewsSection?.reviews) &&
+        partial.reviewsSection.reviews.length > 0
+          ? partial.reviewsSection.reviews
+          : DEFAULT_SITE_CONTENT.reviewsSection.reviews,
     },
     aboutContent: {
       ...DEFAULT_SITE_CONTENT.aboutContent,
